@@ -1,0 +1,85 @@
+src/hooks/useCodemirror.ts
+  s_3cebdf35a4e4a0::t_3dea262a1770b0 357
+  s_3cebdf35a4e4a0::t_9a04aa531609e1 314-323
+  s_3cebdf35a4e4a0::t_a83599c28744b4 492-498
+  s_3cebdf35a4e4a0::t_7394c4c0373eb1 31
+  s_3cebdf35a4e4a0::t_6f34c2a911a295 400-406
+  s_3cebdf35a4e4a0::t_3dc6d241e72521 587-592
+src/hooks/cmSearchPanel.test.ts
+  s_3cebdf35a4e4a0::t_c7794a2e1570ff 84,89-99
+  s_3cebdf35a4e4a0::t_374181c3b24970 238-279
+  s_3cebdf35a4e4a0::t_9b7003d9049ab1 6-9,11-16
+  s_3cebdf35a4e4a0::t_ff75f2458d9849 5
+  s_3cebdf35a4e4a0::t_09b1ea1d7f5d6c 26-30,39-40,53-54
+  s_3cebdf35a4e4a0::t_20c7a1d60b67b8 195-237
+  s_3cebdf35a4e4a0::t_6293ae2886cf59 368-394,397,400-435,440,446-447,449-454,457-460
+  s_3cebdf35a4e4a0::t_1ecf03fb8441c0 395-396,398-399
+  s_3cebdf35a4e4a0::t_b3bdb6357b4356 436-439,441-442,444-445
+  s_3cebdf35a4e4a0::t_84b7f9fb03075b 443
+  s_3cebdf35a4e4a0::t_19aa3f5f28ace7 37-38,41-42
+  s_3cebdf35a4e4a0::t_09919127908373 10
+  s_3cebdf35a4e4a0::t_8c447507a40ac2 288-367
+  s_3cebdf35a4e4a0::t_e4cfe48a390514 448,455-456
+src/tools/text-diff/index.tsx
+  s_3cebdf35a4e4a0::t_ebfdf9d08cc777 37,54-56
+  s_3cebdf35a4e4a0::t_0b4defd2e5fd61 26-27
+  s_3cebdf35a4e4a0::t_3bdbabdb59a374 272
+  s_3cebdf35a4e4a0::t_397895d146d5b1 249
+AGENTS.md
+  s_3cebdf35a4e4a0::t_7a3e28dc7e56fc 33
+src/tools/json-formatter/index.tsx
+  s_3cebdf35a4e4a0::t_46e2861794e17e 53-54
+src/hooks/cmSearchPanel.ts
+  s_3cebdf35a4e4a0::t_0db9860b1ab14e 80-90,105-107
+  s_3cebdf35a4e4a0::t_9472fa6595c7a4 27-28
+  s_3cebdf35a4e4a0::t_4115bfcb7a6a44 435,596,600-608,617-619,629-647,682-684,713-714,718-736,741-766
+  s_3cebdf35a4e4a0::t_ab548faabc0f7f 331-336,338,358-365,368,370,410-415
+  s_3cebdf35a4e4a0::t_a2eeaca0fbe091 121-124
+  s_3cebdf35a4e4a0::t_c6628503d11634 457
+  s_3cebdf35a4e4a0::t_51832f229ff0dd 94-102,104,110-115
+  s_3cebdf35a4e4a0::t_9f88300fef2edf 427,433-434
+  s_3cebdf35a4e4a0::t_11cb7af6880c51 9,13
+  s_3cebdf35a4e4a0::t_14da6daa6ead9a 29-34
+  s_3cebdf35a4e4a0::t_1da5abe10f095b 463-467
+  s_3cebdf35a4e4a0::t_c0b99a039d2571 223-226
+  s_3cebdf35a4e4a0::t_4e179450130abb 588-595
+  s_3cebdf35a4e4a0::t_d32749b8231bd7 597-599,609-614,616
+  s_3cebdf35a4e4a0::t_17dd309210b769 175
+  s_3cebdf35a4e4a0::t_f3c3c78e556323 229,232,234
+  s_3cebdf35a4e4a0::t_f8331e45693bad 210
+  s_3cebdf35a4e4a0::t_125a1817837502 615
+  s_3cebdf35a4e4a0::t_9bc33da6f1bcbd 620-627,648-681,685-712,715-717,737-740
+  s_3cebdf35a4e4a0::t_b3c531da64f82b 416-417
+  s_3cebdf35a4e4a0::t_4a020c6f9cb1c4 436
+src/tools/notepad/index.tsx
+  s_3cebdf35a4e4a0::t_c8f0b37ad50cb4 64-68
+  s_3cebdf35a4e4a0::t_96f4270d81cd21 209-217,227
+  s_3cebdf35a4e4a0::t_60fc2c6ae32dad 16
+  s_3cebdf35a4e4a0::t_6c18df3fbcbc41 315-324
+  s_3cebdf35a4e4a0::t_5be912468fee70 325
+  s_3cebdf35a4e4a0::t_8e9509c5487501 567-568
+src/tools/notepad/editor-behavior.test.tsx
+  s_3cebdf35a4e4a0::t_f2070b232336a6 7
+  s_3cebdf35a4e4a0::t_c767efd1ce2498 268,275-301,309-310,312-329,331-336,338-347,378-379,381-389,392-395,400,437
+  s_3cebdf35a4e4a0::t_254237614073c1 311,330,337,348-377,380,390-391,396-399
+  s_3cebdf35a4e4a0::t_5baf3db34d724f 401-436
+  s_3cebdf35a4e4a0::t_d9628c498a14cc 269-274,302-308
+  s_3cebdf35a4e4a0::t_063bf60165c745 84-86
+  s_3cebdf35a4e4a0::t_f4435ab3229816 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eb12a9d7e571e2fae2396b4f9f0465157402cfbf",
+  "prompts": {},
+  "sessions": {
+    "s_3cebdf35a4e4a0": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_e2b47ebdeffeMVPHSaNlUAkz0J",
+        "model": "GLM-5.3"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    }
+  }
+}
