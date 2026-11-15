@@ -13,6 +13,7 @@ import FontSizeControl from '../../components/FontSizeControl';
 import StatusBar from '../../components/StatusBar';
 import ToolLayout from '../../components/ToolLayout';
 import { useCodemirror, type CodemirrorLanguage } from '../../hooks/useCodemirror';
+import { applyFileSearch, clearFileSearchSession, getSavedFileSearch } from '../../hooks/cmSearchPanel';
 import { useEditorFontSize } from '../../hooks/useEditorFontSize';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { detectLanguage } from '../../utils/detectLanguage';
@@ -58,6 +59,11 @@ const LOCAL_TEXT_EXTENSIONS = [
 
 function getContentKey(tabId: string) {
   return `tool:notepad:content:${tabId}`;
+}
+
+// The find-panel session key of a tab (see useCodemirror's searchSessionKey).
+function getSearchSessionKey(tabId: string) {
+  return `tool:notepad:search:${tabId}`;
 }
 
 function createTabId() {
@@ -200,6 +206,15 @@ export default function Notepad() {
     [isMac, t],
   );
 
+  // Session key of the find panel: the active tab's identity, read at call
+  // time (every panel change is written through under the key that is current
+  // when it happens, so a tab's find state always belongs to that tab). Null
+  // while no tab is active — pauses the write-through sync.
+  const searchSessionKey = useCallback(() => {
+    const id = activeTabIdRef.current;
+    return id ? getSearchSessionKey(id) : null;
+  }, []);
+
   const { hostRef, viewRef } = useCodemirror({
     value: content,
     onChange: onContentChange,
@@ -209,6 +224,7 @@ export default function Notepad() {
     extensions: [urlClickExtension, clickAddsCursor],
     onUpdate: handleEditorUpdate,
     onReady: handleEditorReady,
+    searchSessionKey,
   });
 
   const updateStats = useCallback(() => {
@@ -296,7 +312,17 @@ export default function Notepad() {
     // External value pushes are marked applyingExternalValue in useCodemirror and skip the
     // updateListener, so the stats bar must be refreshed explicitly on tab switches.
     scheduleStatsUpdate();
-  }, [activeTabId, flushPersist, scheduleStatsUpdate]);
+    // The find panel is file-scoped (IDEA: each editor owns its find
+    // component; the tabs share one EditorView, so the per-file state lives
+    // in the module-level session store, written through on every change).
+    // Restore the incoming tab's own session — open with its query, or still
+    // closed if it was manually closed; first visit this session resets
+    // (close + clear, so nothing crosses files). The write-through ran under
+    // the outgoing tab's key while it was active, so no capture is needed
+    // here. Keyed on tab identity, not on content: two tabs with identical
+    // text are still different files.
+    applyFileSearch(viewRef.current, activeTabId ? getSavedFileSearch(getSearchSessionKey(activeTabId)) : undefined);
+  }, [activeTabId, flushPersist, scheduleStatsUpdate, viewRef]);
 
   // Flush pending writes and cancel the stats rAF on unmount.
   useEffect(
@@ -538,6 +564,8 @@ export default function Notepad() {
       const nextTabs = tabs.filter((tab) => tab.id !== targetKey);
       setTabs(nextTabs);
       localStorage.removeItem(getContentKey(targetKey));
+      // The deleted tab's find-panel session dies with it (ids are never reused).
+      clearFileSearchSession(getSearchSessionKey(targetKey));
 
       if (activeTabId === targetKey) {
         const fallback = nextTabs[currentIndex] ?? nextTabs[currentIndex - 1];

@@ -23,6 +23,8 @@ interface DiffPaneProps {
   onChange: (value: string) => void;
   placeholder: string;
   fontSize: number;
+  /** Stable find-panel session key — the label is localized, so it cannot key. */
+  sessionKey: string;
 }
 
 /**
@@ -32,7 +34,7 @@ interface DiffPaneProps {
  * panes are exactly where JSON gets pasted. `onChange` lifts the document into the persisted
  * parent value the diff model is built from.
  */
-function DiffPane({ label, value, onChange, placeholder, fontSize }: DiffPaneProps) {
+function DiffPane({ label, value, onChange, placeholder, fontSize, sessionKey }: DiffPaneProps) {
   const { t } = useTranslation();
   const [hasSelection, setHasSelection] = useState(false);
   // Same sniffing as notepad: JSON/HTML/JS get highlighting, prose stays plaintext.
@@ -49,6 +51,9 @@ function DiffPane({ label, value, onChange, placeholder, fontSize }: DiffPanePro
     fontSize,
     placeholder,
     onUpdate: handleUpdate,
+    // The pane keeps its find panel across tool switches and across the
+    // compared/edit-mode toggle (the panes unmount in compare mode).
+    searchSessionKey: () => sessionKey,
   });
 
   // Failures stay silent, matching json-formatter's toolbar actions: unescapeJsonText
@@ -241,6 +246,7 @@ export default function TextDiff() {
                     onChange={setOriginal}
                     placeholder={t('textDiff.originalPlaceholder')}
                     fontSize={fontSize}
+                    sessionKey="tool:text-diff:search:original"
                   />
                 </div>
                 <div
@@ -263,6 +269,7 @@ export default function TextDiff() {
                     onChange={setModified}
                     placeholder={t('textDiff.modifiedPlaceholder')}
                     fontSize={fontSize}
+                    sessionKey="tool:text-diff:search:modified"
                   />
                 </div>
               </>

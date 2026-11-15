@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EditorView } from '@codemirror/view';
 import { EditorSelection } from '@codemirror/state';
 import { ensureSyntaxTree, foldCode, foldState, foldable, foldedRanges } from '@codemirror/language';
+import { getSearchQuery, openSearchPanel, searchPanelOpen } from '@codemirror/search';
+import { clearAllFileSearchSessions } from '../../hooks/cmSearchPanel';
 import { isMacPlatform } from '../../utils/platform';
 import Notepad from './index';
 import '../../i18n';
@@ -79,6 +81,9 @@ async function insertAndSettle(view: EditorView, text: string) {
 describe('Notepad editor (JSON highlighting / folding regression tests)', () => {
   beforeEach(() => {
     localStorage.clear();
+    // The find-panel session store is module-level (it must outlive tool
+    // switches), so tests must reset it like localStorage.
+    clearAllFileSearchSessions();
   });
 
   afterEach(() => {
@@ -258,6 +263,176 @@ describe('Notepad editor (JSON highlighting / folding regression tests)', () => 
         isMacPlatform() ? { ...init, metaKey: true } : { ...init, ctrlKey: true };
       expect(addsSelectionRange(new MouseEvent('mousedown', withPlatformMod()))).toBe(true);
       expect(addsSelectionRange(new MouseEvent('mousedown'))).toBe(false);
+    });
+  });
+
+  // The find panel is file-scoped, IDEA-style: in IDEA every editor owns its
+  // find component, so each file keeps its own panel state (open, query,
+  // replace row) and only a manual close really closes it. Notepad's tabs
+  // share one EditorView, so the state lives in a module-level session store
+  // written through on every change — which is also what makes it survive
+  // tool switches (the tool unmounts and remounts its editor).
+  describe('file-scoped find panel', () => {
+    function seedTabs(first: { name: string; content: string }, second: { name: string; content: string }) {
+      localStorage.setItem(
+        'tool:notepad:tabs',
+        JSON.stringify([
+          { id: 'a', name: first.name },
+          { id: 'b', name: second.name },
+        ]),
+      );
+      localStorage.setItem('tool:notepad:active', JSON.stringify('a'));
+      localStorage.setItem('tool:notepad:content:a', first.content);
+      localStorage.setItem('tool:notepad:content:b', second.content);
+    }
+
+    function panelInput(): HTMLInputElement | null {
+      return document.querySelector<HTMLInputElement>('.cm-panel.cm-search [main-field]');
+    }
+
+    async function switchTab(name: string) {
+      const tab = Array.from(document.querySelectorAll<HTMLElement>('.ant-tabs-tab')).find((el) =>
+        el.textContent?.includes(name),
+      )!;
+      expect(tab, `tab "${name}"`).toBeTruthy();
+      act(() => {
+        tab.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      });
+      await flush(50);
+    }
+
+    async function unmountTool() {
+      act(() => root?.unmount());
+      container?.remove();
+      container = null;
+      root = null;
+    }
+
+    it('switching away closes the panel; returning restores it as it was left', async () => {
+      seedTabs({ name: 'First.txt', content: 'alpha needle here' }, { name: 'Second.txt', content: 'beta other text' });
+      await mount();
+      const view = getToolView()!;
+      expect(view.state.doc.toString()).toBe('alpha needle here');
+
+      // Open the panel in the first file and type a query.
+      act(() => {
+        openSearchPanel(view);
+      });
+      const input = panelInput()!;
+      expect(input).toBeTruthy();
+      act(() => {
+        input.value = 'needle';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      expect(getSearchQuery(view.state).search).toBe('needle');
+      expect(searchPanelOpen(view.state)).toBe(true);
+
+      // Switch to the second file (first visit): the panel must not cross over.
+      await switchTab('Second.txt');
+      expect(view.state.doc.toString()).toBe('beta other text');
+      expect(panelInput()).toBeNull();
+      expect(searchPanelOpen(view.state)).toBe(false);
+      expect(getSearchQuery(view.state).search).toBe('');
+
+      // Cmd+F in the fresh file opens a fresh panel — the outgoing file's
+      // query must not prefill it. Park the cursor first: the hook preserves
+      // the selection across the doc swap, and stock openSearchPanel would
+      // seed from whatever text it lands on in the new doc.
+      act(() => {
+        view.dispatch({ selection: { anchor: 0, head: 0 } });
+      });
+      act(() => {
+        openSearchPanel(view);
+      });
+      expect(panelInput()!.value).toBe('');
+
+      // Return to the first file: its panel is back, with its query — and the
+      // editor (not the find input) holds focus, IDEA-style.
+      await switchTab('First.txt');
+      expect(view.state.doc.toString()).toBe('alpha needle here');
+      expect(searchPanelOpen(view.state)).toBe(true);
+      expect(panelInput()!.value).toBe('needle');
+      expect(document.activeElement).toBe(view.contentDOM);
+    });
+
+    it('a manually closed panel stays closed when switching back', async () => {
+      seedTabs({ name: 'First.txt', content: 'alpha' }, { name: 'Second.txt', content: 'beta' });
+      await mount();
+      const view = getToolView()!;
+      act(() => {
+        openSearchPanel(view);
+      });
+      expect(panelInput()).toBeTruthy();
+
+      // Manual close (the × button) is the only real dismissal: it must
+      // outlive the round trip.
+      act(() => {
+        document.querySelector<HTMLElement>('.cm-searchClose')!.click();
+      });
+      expect(panelInput()).toBeNull();
+
+      await switchTab('Second.txt');
+      await switchTab('First.txt');
+      expect(searchPanelOpen(view.state)).toBe(false);
+      expect(panelInput()).toBeNull();
+    });
+
+    it('switching identical-content tabs is identity-keyed: closed away, restored back', async () => {
+      seedTabs({ name: 'One.txt', content: 'same text' }, { name: 'Two.txt', content: 'same text' });
+      await mount();
+      const view = getToolView()!;
+      act(() => {
+        openSearchPanel(view);
+      });
+      expect(panelInput()).toBeTruthy();
+
+      // The content-equal switch skips the hook's external-value sync, so only
+      // the identity-keyed capture/restore runs — the panel still must not
+      // cross into the other file...
+      await switchTab('Two.txt');
+      expect(view.state.doc.toString()).toBe('same text');
+      expect(panelInput()).toBeNull();
+      expect(searchPanelOpen(view.state)).toBe(false);
+      // ...and the first file's own panel comes back on return.
+      await switchTab('One.txt');
+      expect(searchPanelOpen(view.state)).toBe(true);
+      expect(panelInput()).toBeTruthy();
+    });
+
+    it('survives a tool switch (unmount/remount) per tab, IDEA-style', async () => {
+      seedTabs({ name: 'First.txt', content: 'alpha needle here' }, { name: 'Second.txt', content: 'beta other text' });
+      await mount();
+      let view = getToolView()!;
+      act(() => {
+        openSearchPanel(view);
+      });
+      const input = panelInput()!;
+      act(() => {
+        input.value = 'needle';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      panelInput()!.closest('.cm-panel')!.querySelector<HTMLElement>('.cm-searchReplaceToggle')!.click();
+
+      // Leaving the notepad tool unmounts the editor — the write-through
+      // session store must hold the tab's panel state across it.
+      await unmountTool();
+      await mount();
+      view = getToolView()!;
+      expect(view.state.doc.toString()).toBe('alpha needle here');
+      expect(searchPanelOpen(view.state)).toBe(true);
+      expect(panelInput()!.value).toBe('needle');
+      // The replace row was left expanded — restored expanded.
+      expect(
+        panelInput()!.closest('.cm-panel')!.querySelector<HTMLElement>('.cm-searchReplaceRow')!.hasAttribute('hidden'),
+      ).toBe(false);
+
+      // The OTHER tab still has no session: switching to it closes the panel
+      // (no cross-file leak), and switching back returns this tab's panel.
+      await switchTab('Second.txt');
+      expect(searchPanelOpen(view.state)).toBe(false);
+      await switchTab('First.txt');
+      expect(searchPanelOpen(view.state)).toBe(true);
+      expect(panelInput()!.value).toBe('needle');
     });
   });
 });

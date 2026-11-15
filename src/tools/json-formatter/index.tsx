@@ -50,6 +50,8 @@ export default function JsonFormatter() {
     fontSize,
     extensions: lintExtensions,
     onUpdate: handleEditorUpdate,
+    // One editor, one identity: the find panel survives tool switches.
+    searchSessionKey: () => 'tool:json-formatter:search',
   });
 
   const requestViewportReset = () => {

@@ -6,9 +6,11 @@ import {
   findNext,
   findPrevious,
   getSearchQuery,
+  openSearchPanel,
   replaceAll,
   replaceNext,
   search,
+  searchPanelOpen,
   setSearchQuery,
 } from '@codemirror/search';
 import { EditorView, runScopeHandlers, type Panel, type ViewUpdate } from '@codemirror/view';
@@ -22,10 +24,14 @@ import i18n from '../i18n';
  * option checkboxes. This panel mirrors the VS Code widget — [▸ disclosure]
  * [find input][count] [Aa][ab|][.*] [↑][↓] [×], collapsed replace row with
  * Replace / Replace All, Enter=next / Shift+Enter=previous / Escape=close —
- * while keeping the bottom placement (the one thing the stock panel did that
- * users rely on). All match navigation/replacement still goes through the
- * stock @codemirror/search commands, so query state, seeding the query from
- * the selection, and the in-editor match highlighting stay stock.
+ * docked IDEA-style at the top of the editor: a full-width strip above the
+ * viewport, with the editor content shifting down to make room (never an
+ * overlay; see the panel theme note). Find and replace rows share one grid
+ * skeleton ([chevron gutter][input][trailing cluster]) so the two inputs
+ * stay exactly aligned once the replace row expands. All match
+ * navigation/replacement still goes through the stock @codemirror/search
+ * commands, so query state, seeding the query from the selection, and the
+ * in-editor match highlighting stay stock.
  */
 
 const MATCH_LIMIT = 1000;
@@ -71,37 +77,51 @@ const CLOSE_PATH = 'M4.5 4.5l7 7M11.5 4.5l-7 7';
 // Nested under '& .cm-panel.cm-search' so every rule out-specifies the stock
 // base theme (`.cm-panel.cm-search input` etc. in @codemirror/search).
 const searchPanelTheme = EditorView.theme({
-  // De-bar the bottom panel strip: the stock full-width grey bar becomes a
-  // transparent strip hosting the floating widget at its right edge.
-  '& .cm-panels.cm-panels-bottom': {
-    background: 'transparent',
-    borderTop: 'none',
-    padding: '0 10px 10px',
+  // IDEA-style find bar: a full-width strip docked above the editor. The
+  // stock base theme keeps .cm-panels in flow (position: sticky — and no
+  // scrollport exists above .cm-editor, so the sticky offset never engages),
+  // and .cm-editor is a column flex, so the scroller yields the strip's
+  // height: the editor content shifts down and the bar never overlays it.
+  // Do not switch this container to absolute positioning — it would cover
+  // the first lines instead of pushing them down.
+  '& .cm-panels.cm-panels-top': {
+    background: 'var(--fw-panel-raised)',
+    borderBottom: '1px solid var(--fw-divider)',
+    padding: '4px 10px',
     color: 'var(--fw-text-strong)',
   },
   '& .cm-panel.cm-search': {
-    display: 'flex',
-    flexDirection: 'column',
+    // One grid for BOTH rows: [28px chevron gutter][input, capped 640px]
+    // [trailing cluster]. The rows themselves are display:contents, so their
+    // cells join this single grid and the two inputs share the exact same
+    // track — same left edge, same width — no matter how wide the strip is
+    // or how long the count text gets. The trailing track is sized by the
+    // wider (find) cluster; the replace actions left-align inside it,
+    // trailing the input IDEA-style.
+    display: 'grid',
+    gridTemplateColumns: '28px minmax(0, 640px) auto',
     gap: '3px',
-    width: 'fit-content',
-    minWidth: '372px',
-    marginLeft: 'auto',
-    padding: '4px',
-    background: 'var(--fw-panel-raised)',
-    border: '1px solid var(--fw-divider)',
-    borderRadius: '8px',
-    boxShadow: 'var(--fw-panel-shadow)',
+    alignItems: 'center',
+    width: '100%',
+    padding: 0,
+    background: 'transparent',
     fontSize: '12px',
     '& input, & button': { margin: 0 },
-    '& .cm-searchRow': {
+    '& .cm-searchRow': { display: 'contents' },
+    // display:contents on the row would defeat the HTML hidden attribute
+    // (author styles outrank the UA [hidden] rule), so the collapsed state
+    // must re-state display:none explicitly.
+    '& .cm-searchReplaceRow[hidden]': { display: 'none' },
+    '& .cm-searchControls, & .cm-searchReplaceActions': {
       display: 'flex',
       alignItems: 'center',
       gap: '3px',
     },
-    '& .cm-searchReplaceRow[hidden]': { display: 'none' },
     '& .cm-searchField': {
-      flex: 1,
-      minWidth: '160px',
+      // width:100% fills the shared middle track (capped at 640px by the
+      // grid template); both rows' inputs sit in the same track, hence the
+      // same left edge and width.
+      width: '100%',
       height: '28px',
       padding: '0 8px',
       border: '1px solid var(--fw-divider)',
@@ -152,8 +172,7 @@ const searchPanelTheme = EditorView.theme({
     '& .cm-searchReplaceToggle svg': { transform: 'rotate(90deg)' },
     '& .cm-searchReplaceToggle.is-open svg': { transform: 'rotate(180deg)' },
     '& .cm-searchReplaceField': {
-      flex: 1,
-      minWidth: '160px',
+      width: '100%',
       height: '28px',
       padding: '0 8px',
       border: '1px solid var(--fw-divider)',
@@ -188,7 +207,7 @@ const searchPanelTheme = EditorView.theme({
 
 class FirewoodSearchPanel implements Panel {
   readonly dom: HTMLElement;
-  readonly top = false;
+  readonly top = true;
   readonly pos = 80;
 
   private view: EditorView;
@@ -201,13 +220,18 @@ class FirewoodSearchPanel implements Panel {
   private caseButton: HTMLButtonElement;
   private wordButton: HTMLButtonElement;
   private reButton: HTMLButtonElement;
-  private replaceRow: HTMLElement;
+  // Public (no `private`) for applyFileSearch: the replace-row expansion is
+  // panel-local UI that lives in this DOM, not in CM's search state, so
+  // capture/restore must reach the live panel instance (see activePanels).
+  replaceRow: HTMLElement;
   private replaceToggle: HTMLButtonElement;
   private countEl: HTMLElement;
+  private getKey: (() => string | null) | undefined;
   private cache: { doc: Text; spec: SearchQuery; ranges: MatchRange[] | null } | null = null;
 
-  constructor(view: EditorView) {
+  constructor(view: EditorView, getKey?: () => string | null) {
     this.view = view;
+    this.getKey = getKey;
     this.spec = getSearchQuery(view.state);
     this.caseOn = this.spec.caseSensitive;
     this.wordOn = this.spec.wholeWord;
@@ -304,10 +328,14 @@ class FirewoodSearchPanel implements Panel {
       icon(CHEVRON),
     );
 
-    const replaceRow = elt(
+    // Row skeleton: every row is exactly three grid cells — [chevron
+    // gutter][input][trailing cluster] — laid out by the panel's shared
+    // grid, so the find and replace inputs land in the same track.
+    const gutter = () => elt('div', { class: 'cm-searchGutter' });
+
+    const replaceActions = elt(
       'div',
-      { class: 'cm-searchRow cm-searchReplaceRow', hidden: true },
-      this.replaceField,
+      { class: 'cm-searchReplaceActions' },
       elt(
         'button',
         {
@@ -327,13 +355,19 @@ class FirewoodSearchPanel implements Panel {
         t('search.replaceAll'),
       ),
     );
+
+    const replaceRow = elt(
+      'div',
+      { class: 'cm-searchRow cm-searchReplaceRow', hidden: true },
+      gutter(),
+      this.replaceField,
+      replaceActions,
+    );
     this.replaceRow = replaceRow;
 
-    const searchRow = elt(
+    const searchControls = elt(
       'div',
-      { class: 'cm-searchRow' },
-      ...(view.state.readOnly ? [] : [this.replaceToggle]),
-      this.searchField,
+      { class: 'cm-searchControls' },
       this.countEl,
       this.caseButton,
       this.wordButton,
@@ -373,6 +407,14 @@ class FirewoodSearchPanel implements Panel {
       ),
     );
 
+    const searchRow = elt(
+      'div',
+      { class: 'cm-searchRow' },
+      ...(view.state.readOnly ? [gutter()] : [this.replaceToggle]),
+      this.searchField,
+      searchControls,
+    );
+
     this.dom = elt(
       'div',
       { class: 'cm-search', onkeydown: (event: KeyboardEvent) => this.onKeyDown(event) },
@@ -382,9 +424,14 @@ class FirewoodSearchPanel implements Panel {
   }
 
   mount() {
+    activePanels.set(this.view, this);
     this.searchField.focus();
     this.searchField.select();
     this.refreshCount();
+  }
+
+  destroy() {
+    activePanels.delete(this.view);
   }
 
   update(update: ViewUpdate) {
@@ -407,12 +454,17 @@ class FirewoodSearchPanel implements Panel {
     this.reButton.setAttribute('aria-pressed', String(this.reOn));
   }
 
-  private setReplaceRow(open: boolean) {
+  setReplaceRow(open: boolean) {
     if (open) this.replaceRow.removeAttribute('hidden');
     else this.replaceRow.setAttribute('hidden', '');
     this.replaceToggle.setAttribute('aria-expanded', String(open));
     this.replaceToggle.classList.toggle('is-open', open);
     if (open) this.replaceField.focus();
+    // The replace-row toggle is the one panel change that produces no view
+    // transaction, so the session-sync listener never sees it — persist it
+    // here (IDEA parity: the expansion belongs to the file that toggled it).
+    const key = this.getKey?.();
+    if (key) saveFileSearch(key, captureFileSearch(this.view));
   }
 
   private commit() {
@@ -533,8 +585,183 @@ class FirewoodSearchPanel implements Panel {
 
 /**
  * The shared find/replace panel (AGENTS convention: mounted by useCodemirror
- * for every editor variant, alongside the stock searchKeymap).
+ * for every editor variant, alongside the stock searchKeymap). `getKey`
+ * identifies the file the editor is currently showing (notepad: the active
+ * tab; single-editor tools: themselves); when provided, panel-local state
+ * changes (replace-row toggles — the one change that produces no view
+ * transaction) are written straight into the session store under that key.
  */
-export function firewoodSearchPanel(): Extension {
-  return [search({ createPanel: (view) => new FirewoodSearchPanel(view) }), searchPanelTheme];
+export function firewoodSearchPanel(getKey?: () => string | null): Extension {
+  return [search({ createPanel: (view) => new FirewoodSearchPanel(view, getKey) }), searchPanelTheme];
+}
+
+/**
+ * Reset the editor's file-scoped search state: close the find panel and clear
+ * the stored query. The fallback for switching to a file with no saved panel
+ * state (notepad's first visit to a tab). The query must be cleared too, not
+ * just the panel — stock openSearchPanel seeds from the selection when there
+ * is one, but falls back to the stored query when the selection is empty
+ * (defaultQuery), so a stale query would prefill the incoming file's Cmd+F.
+ * closeSearchPanel itself is a no-op when the panel is already closed. Null
+ * view is also a no-op: useCodemirror defers EditorView creation to a
+ * requestAnimationFrame, so a tab-switch effect's first (mount) run happens
+ * before the view exists — and a fresh view has no panel anyway.
+ */
+export function resetFileSearch(view: EditorView | null) {
+  if (!view) return;
+  closeSearchPanel(view);
+  const spec = getSearchQuery(view.state);
+  if (spec.search || spec.replace || spec.caseSensitive || spec.wholeWord || spec.regexp) {
+    view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: '' })) });
+  }
+}
+
+/**
+ * One file's find-panel state — IDEA's per-editor find component, snapshot.
+ * In IDEA every editor owns its find panel, so switching files/tabs simply
+ * shows the editor that already has its panel (and query, and replace row)
+ * the way it was left, and only the × (or Escape) really closes it. Here the
+ * state lives in a module-level session store keyed by file identity, so it
+ * survives both notepad tab switches (one EditorView shared by all tabs) and
+ * tool switches (React unmounts every editor when its tool is not active —
+ * IDEA never unmounts editors, and this is the emulation of that difference).
+ */
+export interface FileSearchState {
+  open: boolean;
+  /** Replace row expanded — panel-local UI, not part of CM's search state. */
+  replaceOpen: boolean;
+  query: {
+    search: string;
+    replace: string;
+    caseSensitive: boolean;
+    wholeWord: boolean;
+    regexp: boolean;
+  };
+}
+
+const EMPTY_FILE_SEARCH: FileSearchState = {
+  open: false,
+  replaceOpen: false,
+  query: { search: '', replace: '', caseSensitive: false, wholeWord: false, regexp: false },
+};
+
+// ---- session store (module-level: outlives tool unmounts) ----
+
+const fileSearchSessions = new Map<string, FileSearchState>();
+
+export function getSavedFileSearch(key: string): FileSearchState | undefined {
+  return fileSearchSessions.get(key);
+}
+
+export function saveFileSearch(key: string, state: FileSearchState) {
+  fileSearchSessions.set(key, state);
+}
+
+/** Drop one file's session (e.g. notepad deletes the tab; ids are never reused). */
+export function clearFileSearchSession(key: string) {
+  fileSearchSessions.delete(key);
+}
+
+/** Test hook: the store is module-level, so tests must reset it between cases. */
+export function clearAllFileSearchSessions() {
+  fileSearchSessions.clear();
+}
+
+function fileSearchEq(a: FileSearchState, b: FileSearchState) {
+  return (
+    a.open === b.open &&
+    a.replaceOpen === b.replaceOpen &&
+    a.query.search === b.query.search &&
+    a.query.replace === b.query.replace &&
+    a.query.caseSensitive === b.query.caseSensitive &&
+    a.query.wholeWord === b.query.wholeWord &&
+    a.query.regexp === b.query.regexp
+  );
+}
+
+// The live panel instance per view — restore needs to drive panel-local UI
+// (replace-row expansion) that lives in the panel DOM, not in search state.
+const activePanels = new WeakMap<EditorView, FirewoodSearchPanel>();
+
+// Last state written through per view — makes the sync listener O(1) per
+// transaction instead of re-writing the Map entry on every keystroke.
+const lastSyncedSearch = new WeakMap<EditorView, FileSearchState>();
+
+/**
+ * Write-through sync of an editor's find-panel state into the session store
+ * (mounted by useCodemirror when a `searchSessionKey` is provided). Every
+ * dispatch-driven change — query typing, option toggles, panel open via
+ * Mod-f / close via Escape or × (all of them dispatch search effects) — is
+ * captured and saved under the key the accessor returns *at that moment*,
+ * which is how a shared editor attributes state to the tab that owned it
+ * when it changed. The replace-row toggle is the one change that produces
+ * no transaction; the panel itself persists that (see FirewoodSearchPanel).
+ * `null` key pauses the sync (the caller's "no active file" state).
+ */
+export function searchSessionSync(getKey: () => string | null): Extension {
+  return EditorView.updateListener.of((update) => {
+    const view = update.view;
+    const state = captureFileSearch(view);
+    const last = lastSyncedSearch.get(view);
+    if (last && fileSearchEq(last, state)) return;
+    const key = getKey();
+    if (!key) return;
+    lastSyncedSearch.set(view, state);
+    saveFileSearch(key, state);
+  });
+}
+
+/**
+ * Snapshot the current find-panel state of the editor. The search state —
+ * query strings, panel open flag, replace-row DOM — is doc-independent, so
+ * capturing after the doc has been swapped is still correct.
+ */
+export function captureFileSearch(view: EditorView | null): FileSearchState {
+  if (!view) return { ...EMPTY_FILE_SEARCH, query: { ...EMPTY_FILE_SEARCH.query } };
+  const spec = getSearchQuery(view.state);
+  const panel = activePanels.get(view);
+  return {
+    open: searchPanelOpen(view.state),
+    replaceOpen: !!panel && !panel.replaceRow.hasAttribute('hidden'),
+    query: {
+      search: spec.search,
+      replace: spec.replace,
+      caseSensitive: spec.caseSensitive,
+      wholeWord: spec.wholeWord,
+      regexp: spec.regexp,
+    },
+  };
+}
+
+/**
+ * Restore a file's find-panel state into an editor — the IDEA moment of
+ * showing an editor that already had its find panel the way it was left.
+ * Called at editor mount (useCodemirror, via the session key) and at notepad
+ * tab switches. `undefined` (first visit this session) falls back to
+ * resetFileSearch semantics: close + clear, so nothing crosses files. A
+ * closed state keeps its own query — that file's next Cmd+F prefills its
+ * last search, stock defaultQuery-style. An open state reopens the panel
+ * exactly as it was left: setSearchQuery before openSearchPanel so the
+ * freshly constructed panel reads the saved query, then again after —
+ * stock openSearchPanel may reseed from the selection (defaultQuery) and
+ * must not win. The panel's mount() focuses the find input; the editor
+ * takes focus back (IDEA/VS Code keep editor focus on file switches). The
+ * replace-row expansion is restored through the live panel instance.
+ */
+export function applyFileSearch(view: EditorView | null, state: FileSearchState | undefined) {
+  if (!view) return;
+  if (!state) {
+    resetFileSearch(view);
+    return;
+  }
+  if (!state.open) {
+    closeSearchPanel(view);
+    view.dispatch({ effects: setSearchQuery.of(new SearchQuery(state.query)) });
+    return;
+  }
+  view.dispatch({ effects: setSearchQuery.of(new SearchQuery(state.query)) });
+  openSearchPanel(view);
+  view.dispatch({ effects: setSearchQuery.of(new SearchQuery(state.query)) });
+  if (state.replaceOpen) activePanels.get(view)?.setReplaceRow(true);
+  view.focus();
 }

@@ -28,7 +28,7 @@ import {
 import { autocompletion, closeBrackets } from '@codemirror/autocomplete';
 import { json } from '@codemirror/lang-json';
 import { tags as t } from '@lezer/highlight';
-import { firewoodSearchPanel } from './cmSearchPanel';
+import { firewoodSearchPanel, applyFileSearch, getSavedFileSearch, searchSessionSync } from './cmSearchPanel';
 
 type CodemirrorVariant = 'writing' | 'code';
 export type CodemirrorLanguage = 'json' | 'html' | 'javascript' | 'plaintext';
@@ -311,6 +311,16 @@ interface UseCodemirrorOptions {
    * isolateHistory 'before' so undo cannot cross the content boundary).
    */
   externalChangeInHistory?: boolean;
+  /**
+   * Stable key identifying the file this editor is currently showing, for the
+   * file-scoped find panel (IDEA-style per-editor find component; see
+   * cmSearchPanel.ts). The find state is written through to the session store
+   * under this key on every change, and restored at mount — so the panel
+   * survives tab switches and tool switches (component unmounts). Notepad
+   * returns the active tab's key (null while no tab is active); single-editor
+   * tools return a constant. Mount-only (the accessor is kept in a ref).
+   */
+  searchSessionKey?: () => string | null;
 }
 
 /**
@@ -344,6 +354,7 @@ export function useCodemirror({
   onReady,
   autoFocus = false,
   externalChangeInHistory = false,
+  searchSessionKey,
 }: UseCodemirrorOptions) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -385,6 +396,13 @@ export function useCodemirror({
   useEffect(() => {
     inHistoryRef.current = externalChangeInHistory;
   }, [externalChangeInHistory]);
+
+  // Ref for searchSessionKey: the mount effect reads it through this ref, so
+  // the accessor always resolves the *current* file identity at call time.
+  const searchSessionKeyRef = useRef(searchSessionKey);
+  useEffect(() => {
+    searchSessionKeyRef.current = searchSessionKey;
+  }, [searchSessionKey]);
 
   const resolvedShowLineNumbers = showLineNumbers ?? variant === 'code';
 
@@ -471,10 +489,13 @@ export function useCodemirror({
       variant === 'code' ? CODE_THEME : WRITING_THEME,
       wrap ? EditorView.lineWrapping : [],
       history(),
-      // VS Code-style find/replace panel (bottom placement, match count,
-      // collapsed replace row); searchKeymap below keeps the stock bindings
-      // (Mod-f open, F3/Mod-g navigate, Escape close).
-      firewoodSearchPanel(),
+      // VS Code-style find/replace panel (top-docked, match count, collapsed
+      // replace row); searchKeymap below keeps the stock bindings (Mod-f open,
+      // F3/Mod-g navigate, Escape close). With a session key the panel and the
+      // write-through sync make the find state file-scoped and IDEA-persistent
+      // (survives tab and tool switches); without it the panel is plain stock.
+      firewoodSearchPanel(searchSessionKey ? () => searchSessionKeyRef.current?.() ?? null : undefined),
+      ...(searchSessionKey ? [searchSessionSync(() => searchSessionKeyRef.current?.() ?? null)] : []),
       keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
       highlightSelectionMatches(),
       fontSizeCompartment.of(fontSizeTheme(fontSize)),
@@ -563,6 +584,12 @@ export function useCodemirror({
       if (cancelled || !host) return;
       view = new EditorView({ state, parent: host });
       viewRef.current = view;
+      // Restore this file's saved find-panel state (IDEA: the editor already
+      // has its find component the way it was left — a tool switch must not
+      // lose it). First visit this session → no saved state → reset (nothing
+      // to restore, panel starts closed).
+      const sessionKey = searchSessionKeyRef.current?.();
+      if (sessionKey) applyFileSearch(view, getSavedFileSearch(sessionKey));
       if (autoFocus) view.focus();
       onReadyRef.current?.(view);
     });
