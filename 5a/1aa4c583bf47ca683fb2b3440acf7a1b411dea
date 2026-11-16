@@ -1,0 +1,58 @@
+src/tools/api-debug/ApiDebug.module.css
+  s_8d95c858cfa77e::t_7e07bc56fd17be 391-397,406-407,414-421
+  s_8d95c858cfa77e::t_15c6b4756b9047 422
+src-tauri/src/http_request.rs
+  s_8d95c858cfa77e::t_b35f6628f4cac8 234
+  s_8d95c858cfa77e::t_75a221055a3f4f 82,90-94,99-102,104-105,107,109-110,112-117,119-136
+  s_8d95c858cfa77e::t_9224b858d8ad6e 84-89,103,106,108,111,118
+  s_8d95c858cfa77e::t_69342a51e4a859 171,176,178-183,185-186,196
+  s_8d95c858cfa77e::t_50ad2708082571 61-63
+  s_8d95c858cfa77e::t_3a99adc4cb2a7c 95-98
+  s_8d95c858cfa77e::t_82595d050a2dc8 184
+  s_8d95c858cfa77e::t_07dabd1786d5f8 370,408,411-418,420-421,423-433,462,465-466,481-483
+  s_8d95c858cfa77e::t_8458194d9bc6b0 59,64,74-81
+  s_8d95c858cfa77e::t_57b339aaeaa3dd 371-382,385-407,409-410,422,434-461,463-464,467-480
+  s_8d95c858cfa77e::t_4373dfeff4e2e8 383-384,419
+  s_8d95c858cfa77e::t_d8e38dadff3dc7 83
+src/tools/api-debug/ResponsePanel.tsx
+  s_8d95c858cfa77e::t_6c6289eefdd005 183
+  s_8d95c858cfa77e::t_9b6d23fb9823ed 65-67
+  s_8d95c858cfa77e::t_0e265e7765cc8a 264,268-277,281
+  s_8d95c858cfa77e::t_2e659cd192df36 267,280
+  s_8d95c858cfa77e::t_2bcd0a65d758af 52-59,63-64,68-72,76-90
+  s_8d95c858cfa77e::t_5b8ddf19a1016f 145-151
+  s_8d95c858cfa77e::t_719e01aef7cfea 265-266
+src/i18n/locales/en.ts
+  s_8d95c858cfa77e::t_31a7c24e4fe1eb 172
+  s_8d95c858cfa77e::t_d2e2078638469d 170-171
+DESIGN.md
+  s_8d95c858cfa77e::t_06c972b75834eb 17
+src/tools/api-debug/page.test.tsx
+  s_8d95c858cfa77e::t_d589ce60cf02a4 162,164-169
+  s_8d95c858cfa77e::t_5603fd242eb7a7 386-387,391-392
+  s_8d95c858cfa77e::t_3968e7b4562097 389
+  s_8d95c858cfa77e::t_59a4da69b13c9b 379-385,388,390,393-416,419-426,428-430,432-437,439-440
+  s_8d95c858cfa77e::t_3f4f047548293c 148
+  s_8d95c858cfa77e::t_5c60b3c4899816 417-418,427,431,438
+src/tools/api-debug/utils.ts
+  s_8d95c858cfa77e::t_a9ecff5e425da6 30,32-33
+src/i18n/locales/zh-CN.ts
+  s_8d95c858cfa77e::t_c42e3d8e18cd48 172
+  s_8d95c858cfa77e::t_cacc86d189797f 171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5a1aa4c583bf47ca683fb2b3440acf7a1b411dea",
+  "prompts": {},
+  "sessions": {
+    "s_8d95c858cfa77e": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_e1d940201ffeN4RozhPB6V4fap",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    }
+  }
+}
