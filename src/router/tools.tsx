@@ -1,5 +1,12 @@
 import { lazy } from 'react';
-import { CodeOutlined, DiffOutlined, FileTextOutlined, FilePdfOutlined, NodeIndexOutlined } from '@ant-design/icons';
+import {
+  ApiOutlined,
+  CodeOutlined,
+  DiffOutlined,
+  FileTextOutlined,
+  FilePdfOutlined,
+  NodeIndexOutlined,
+} from '@ant-design/icons';
 import NumboxIcon from '../tools/numbox/NumboxIcon';
 import type { ToolMeta } from '../types/tool';
 
@@ -9,6 +16,12 @@ const tools: ToolMeta[] = [
     name: 'Terminal',
     icon: <CodeOutlined />,
     component: lazy(() => import('../tools/terminal/index.tsx')),
+  },
+  {
+    id: 'api-debug',
+    name: 'API Debug',
+    icon: <ApiOutlined />,
+    component: lazy(() => import('../tools/api-debug/index.tsx')),
   },
   {
     id: 'json-formatter',

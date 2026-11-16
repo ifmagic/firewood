@@ -28,6 +28,16 @@ rand = "0.10"
 parking_lot = "0.12"
 libc = "0.2"
 font-kit = "0.14.3"
+# API Debug tool: same reqwest stack the updater plugin already compiles in
+# (rustls-no-provider TLS + ring via the updater's rustls dep, plus system
+# proxy). No new crates are pulled from the network by these lines.
+reqwest = { version = "0.13", default-features = false, features = ["system-proxy"] }
+base64 = "0.22"
+# `rustls-no-provider` leaves the crypto provider to the process; the updater
+# installs one on its first check, which is not guaranteed to have happened
+# before the user's first HTTPS request. Mirror its dependency declaration so
+# the command can install the ring provider itself (same crate instance).
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 [target.'cfg(windows)'.dependencies]
 # ConPTY (Windows 10 1809+) pseudo terminals for the terminal tool. The unix

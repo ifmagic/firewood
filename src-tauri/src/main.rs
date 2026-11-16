@@ -1,6 +1,7 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod http_request;
 mod pty;
 
 use pty::create_pty_manager;
@@ -152,6 +153,7 @@ fn main() {
             start_pty_reader,
             list_shells,
             list_system_fonts,
+            http_request::http_request,
         ]);
 
     #[cfg(not(debug_assertions))]

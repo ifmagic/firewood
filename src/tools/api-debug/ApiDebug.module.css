@@ -1,0 +1,462 @@
+/* API Debug — request pane left, response pane right, Insomnia-style, below
+   the 44px attached toolbar. The divider between them is draggable (pointer
+   capture) and keyboard-operable (arrow keys); the ratio persists. Each pane
+   keeps its own internal scrolling. */
+
+/* ---- request bar (method + URL + send, one full-width row) ---- */
+
+.requestBar {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.methodSelect {
+	width: 104px;
+	flex: none;
+}
+
+.methodGet :global(.ant-select-content),
+.methodGet :global(.ant-select-suffix) {
+	color: var(--fw-success-ink);
+}
+
+.methodPost :global(.ant-select-content),
+.methodPost :global(.ant-select-suffix) {
+	color: var(--fw-accent-ink);
+}
+
+.methodDelete :global(.ant-select-content),
+.methodDelete :global(.ant-select-suffix) {
+	color: var(--fw-danger-ink);
+}
+
+.methodGet :global(.ant-select-content),
+.methodPost :global(.ant-select-content),
+.methodDelete :global(.ant-select-content) {
+	font-weight: 600;
+}
+
+/* The URL is the hero of this tool: it takes every pixel between the method
+   and Send, and reads in the mono stack like the terminal-grade string it
+   is (long query strings stay legible and editable). */
+.urlInput {
+	flex: 1 1 auto;
+	min-width: 200px;
+}
+
+.urlInput :global(.ant-input) {
+	font-family: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', ui-monospace, monospace;
+	font-size: 13px;
+}
+
+.sendButton {
+	flex: none;
+}
+
+/* ---- horizontal request | response split ----
+   The divider itself is the shared `.fw-tool-divider` (+ grip) from App.css:
+   one resize affordance across tools, including its hover and keyboard-focus
+   states. */
+
+.paneRow {
+	flex: 1 1 auto;
+	min-height: 0;
+	min-width: 0;
+	display: flex;
+}
+
+.paneRowDragging {
+	cursor: col-resize;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.requestPane {
+	flex: 0 0 auto;
+	min-width: 320px;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.responseOuter {
+	flex: 1 1 0;
+	min-width: 280px;
+	min-height: 0;
+	display: flex;
+	overflow: hidden;
+}
+
+/* ---- tabs that fill their pane (request tabs and response tabs) ----
+   Height chain for antd 6 Tabs: `.ant-tabs > .ant-tabs-body-holder >
+   .ant-tabs-body > .ant-tabs-content` (antd 6 renamed content-holder →
+   body-holder, added the .ant-tabs-body layer, and dropped
+   .ant-tabs-tabpane entirely — each pane is now its own
+   .ant-tabs-content, hidden ones carrying .ant-tabs-content-hidden).
+   antd styles NONE of these wrappers as flex containers (body-holder and
+   body are plain blocks), so EVERY level needs display:flex column +
+   flex:1 + min-height:0 here. One missing display:flex breaks the chain:
+   the level below gets flex-basis:0 inside an auto-height block parent
+   and collapses to zero — the panes render blank (the "Params/Headers
+   are empty" regression).
+   CRITICAL: the pane rule targets only .ant-tabs-content-ACTIVE. A
+   display rule on bare .ant-tabs-content outranks antd's
+   `.ant-tabs-content-hidden { display: none }` and unhides every visited
+   pane — all panes stack and the last one (usually Body, editor included)
+   hogs the page while the tab bar looks dead. */
+
+.requestTabs,
+.responseTabs {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.requestTabs :global(.ant-tabs-nav),
+.responseTabs :global(.ant-tabs-nav) {
+	padding: 0 12px;
+	margin: 0;
+}
+
+.requestTabs :global(.ant-tabs-body-holder),
+.responseTabs :global(.ant-tabs-body-holder) {
+	flex: 1 1 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.requestTabs :global(.ant-tabs-body),
+.responseTabs :global(.ant-tabs-body) {
+	flex: 1 1 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.requestTabs :global(.ant-tabs-content-active),
+.responseTabs :global(.ant-tabs-content-active) {
+	flex: 1 1 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.tabScroll {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: auto;
+}
+
+.tabLabel {
+	display: inline-flex;
+	align-items: center;
+}
+
+.tabCount {
+	margin-left: 6px;
+	min-width: 18px;
+	padding: 0 5px;
+	border-radius: 999px;
+	background: var(--fw-accent-soft);
+	color: var(--fw-accent-ink);
+	font-size: 11px;
+	line-height: 16px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---- key/value rows (params, headers, form body) ---- */
+
+.kvTable {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 8px 12px 12px;
+}
+
+.kvRow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px 28px;
+	gap: 8px;
+	align-items: center;
+}
+
+.kvEnabled {
+	justify-self: center;
+}
+
+.kvRemove {
+	width: 28px;
+	min-width: 28px;
+	height: 28px;
+	padding: 0;
+	border-radius: 6px;
+}
+
+/* ---- HTTP body tab ---- */
+
+.bodyTab {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	flex: 1 1 0;
+	min-height: 0;
+	padding: 8px 12px 12px;
+}
+
+.bodyTabActions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.formatButton {
+	margin-left: auto;
+}
+
+.bodyTab :global(.fw-cm-host) {
+	flex: 1;
+	min-height: 0;
+}
+
+.bodyNoneHint {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--fw-text-tertiary);
+	font-size: 13px;
+}
+
+/* ---- settings tab ---- */
+
+.settingsTab {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 14px 12px;
+}
+
+.settingsLabel {
+	font-size: 12px;
+	color: var(--fw-text-tertiary);
+}
+
+.settingsRow {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.settingsText {
+	font-size: 13px;
+	color: var(--fw-text-body);
+}
+
+.timeoutInput {
+	width: 200px;
+}
+
+/* ---- response area ---- */
+
+.responseFill {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 24px;
+}
+
+.loadingText {
+	font-size: 12px;
+	color: var(--fw-text-tertiary);
+}
+
+.responseFill > :global(.ant-alert) {
+	width: 100%;
+	max-width: 760px;
+}
+
+.errorDetail {
+	font-size: 12px;
+	white-space: pre-wrap;
+	word-break: break-all;
+	max-height: 40vh;
+	overflow: auto;
+}
+
+.responsePane {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.responseStrip {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	flex-wrap: wrap;
+	padding: 6px 12px;
+	background: var(--fw-panel-subtle);
+	border-bottom: 1px solid var(--fw-divider);
+}
+
+.statusPill {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 52px;
+	padding: 2px 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.statusOk {
+	background: var(--fw-success-soft);
+	color: var(--fw-success-ink);
+}
+
+.statusWarn {
+	background: var(--fw-accent-soft);
+	color: var(--fw-accent-ink);
+}
+
+.statusBad {
+	background: var(--fw-danger-soft);
+	color: var(--fw-danger-ink);
+}
+
+.metaText {
+	font-size: 12px;
+	color: var(--fw-text-tertiary);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* Same pill shape as the status readout: antd's `color="warning"` Tag paints
+   its own gold, a hue outside the Ember & Timber palette. */
+.flagPill {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 8px;
+	border-radius: 999px;
+	font-size: 11px;
+	line-height: 18px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.finalUrl {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	color: var(--fw-text-tertiary);
+}
+
+.stripActions {
+	margin-left: auto;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.cmShell {
+	flex: 1;
+	min-height: 0;
+}
+
+.plainRows {
+	display: flex;
+	flex-direction: column;
+	padding: 8px 0 12px;
+}
+
+.plainRow {
+	display: grid;
+	grid-template-columns: minmax(140px, 30%) minmax(0, 1fr);
+	gap: 12px;
+	padding: 4px 12px;
+	font-size: 12px;
+}
+
+.plainRow:nth-child(even) {
+	background: var(--fw-panel-subtle);
+}
+
+.plainRowName {
+	color: var(--fw-text-tertiary);
+	font-weight: 500;
+	word-break: break-all;
+}
+
+.plainRowValue {
+	color: var(--fw-text-body);
+	word-break: break-all;
+	white-space: pre-wrap;
+}
+
+.plainRowsEmpty {
+	padding: 12px;
+	color: var(--fw-text-tertiary);
+	font-size: 12px;
+}
+
+.binaryBody {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+}
+
+.binaryText {
+	color: var(--fw-text-tertiary);
+	font-size: 13px;
+}
+
+.hugeBody {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.hugeBodyNote {
+	padding: 8px 12px;
+	font-size: 12px;
+	color: var(--fw-accent-ink);
+	background: var(--fw-accent-soft);
+}
+
+.hugePre {
+	flex: 1;
+	min-height: 0;
+	margin: 0;
+	padding: 12px;
+	overflow: auto;
+	font-size: 12px;
+	line-height: 1.6;
+	font-family: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', ui-monospace, monospace;
+	white-space: pre;
+}
