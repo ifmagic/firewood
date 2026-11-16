@@ -145,7 +145,7 @@ async function invokeMock() {
 
 beforeEach(async () => {
   localStorage.clear();
-  (await invokeMock()).mockClear();
+  (await invokeMock()).mockReset();
 });
 
 afterEach(async () => {
@@ -159,12 +159,14 @@ afterEach(async () => {
   // their own React root — removing their DOM nodes here would leave the
   // message holder rendering into a detached node, killing every later
   // notice in the same file. destroy() keeps the container reusable.
+  const hadNotices = document.querySelector('.ant-message-notice') !== null;
   void message.destroy();
-  // The message portals are their own React roots, so destroy() commits and
-  // React schedules its passive-effect flush on a later macrotask (which reads
-  // window.event). Let it run inside the live jsdom env — otherwise vitest
-  // reports an unhandled "window is not defined" after teardown.
-  await flush(30);
+  // The message portals are their own React roots, so destroy() commits
+  // (notices leave with a ~300ms motion). React schedules that passive-effect
+  // flush on a later macrotask reading window.event; let it finish inside the
+  // live jsdom env, otherwise vitest reports an unhandled "window is not
+  // defined" after teardown.
+  await flush(hadNotices ? 400 : 30);
 });
 
 describe('ApiDebug page smoke', () => {
@@ -372,6 +374,68 @@ describe('ApiDebug page smoke', () => {
         followRedirects: true,
       },
     });
+  });
+
+  it('shows the effective request headers and copies one on double-click', async () => {
+    const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
+    Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true });
+    (await invokeMock()).mockResolvedValue({
+      status: 200,
+      reason: 'OK',
+      headers: [{ name: 'content-type', value: 'application/json' }],
+      // The backend reports the built request map plus the wire headers hyper
+      // appends (Host / Content-Length); the auto Content-Type must be there.
+      requestHeaders: [
+        { name: 'accept', value: 'application/vnd.api+json' },
+        { name: 'content-type', value: 'application/json' },
+        { name: 'content-length', value: '11' },
+        { name: 'host', value: 'api.example.com' },
+      ],
+      bodyText: '{"ok":true}',
+      bodyBase64: null,
+      size: 11,
+      truncated: false,
+      timeMs: 42,
+      finalUrl: 'https://api.example.com/v1',
+      contentType: 'application/json',
+    });
+
+    await mount();
+    setUrlInput('https://api.example.com/v1');
+    clickButtonByLabel(t('apiDebug.send'));
+    await flush(0);
+
+    const tab = [...document.querySelectorAll('.ant-tabs-tab')].find((el) =>
+      el.textContent?.includes(t('apiDebug.requestHeaders')),
+    ) as HTMLElement | undefined;
+    expect(tab, 'request headers tab').toBeTruthy();
+    act(() => {
+      tab!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await flush(0);
+
+    // Only the value is copied (no `Name: ` prefix); the auto-added header is
+    // present too.
+    const autoRow = document.querySelector(
+      `.${styles.plainRow}[aria-label^="content-type: application/json"]`,
+    ) as HTMLElement;
+    expect(autoRow, 'auto content-type row').toBeTruthy();
+    act(() => {
+      autoRow.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    });
+    await flush(0);
+    expect(clipboard.writeText).toHaveBeenCalledWith('application/json');
+
+    // Keyboard path for the same action (rows are focusable buttons).
+    const userRow = document.querySelector(
+      `.${styles.plainRow}[aria-label^="accept: application/vnd.api+json"]`,
+    ) as HTMLElement;
+    act(() => {
+      userRow.focus();
+      userRow.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    });
+    await flush(0);
+    expect(clipboard.writeText).toHaveBeenCalledWith('application/vnd.api+json');
   });
 
   it('mounts the body editor when switching Body to JSON, formats and persists', async () => {

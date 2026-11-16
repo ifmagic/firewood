@@ -168,6 +168,8 @@ const zhCN = {
     saveFailed: '保存失败：{{error}}',
     responseBody: '响应体',
     responseHeaders: '响应头',
+    requestHeaders: '请求头',
+    copyHeaderHint: '双击表头即可复制值',
     binaryHint: '二进制内容（或非 UTF-8 文本），保存后查看',
     hugeBodyNote: '响应体较大，以纯文本显示（不支持查找）',
     noBody: '响应没有内容',

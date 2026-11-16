@@ -14,6 +14,7 @@
 | Tool           | Current implementation                                                                                                                                                                                      |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Terminal       | Multi-tab local shell with Rust PTY backend, shell selection, system font selection, font size control, UTF-8-safe output streaming, and session continuity across navigation                               |
+| API Debug      | HTTP request workbench with method/URL bar, params/headers/body editors, timeout and redirect settings, response body and headers, effective request headers, copy-as-cURL, and 20-entry persisted history  |
 | JSON Formatter | CodeMirror 6 editor with format, minify, unescape, JSONC-aware formatting, copy/clear actions, and persisted content                                                                                        |
 | Numbox         | Instrument-style calculator and timestamp workspace with mathjs expression evaluation, hex/binary readouts, unix timestamp/date conversion, automatic seconds/milliseconds detection, and persisted history |
 | Diff           | GitHub-style unified review diff with line numbers, inline word highlights, collapsed unchanged sections, expand-all controls, and persisted inputs                                                         |

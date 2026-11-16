@@ -49,14 +49,45 @@ function extForContentType(contentType: string | null): string {
   return map[mime] ?? 'bin';
 }
 
-function PlainRows({ rows }: { rows: { name: string; value: string }[] }) {
+/**
+ * Header rows are read-only text, but each one is a copy target: double-click
+ * (or Enter/Space when focused) puts the whole `Name: value` line on the
+ * clipboard, so inspecting a request no longer needs a manual drag + Cmd+C.
+ */
+function HeaderRows({ rows, copyHint }: { rows: { name: string; value: string }[]; copyHint: string }) {
+  const { t } = useTranslation();
+
   if (rows.length === 0) {
     return <div className={styles.plainRowsEmpty}>&mdash;</div>;
   }
+
+  const copy = (row: { name: string; value: string }) => {
+    // Only the value: the header name is already visible in the row, and a
+    // pasted token/URL must not carry "Name: " in front of it.
+    navigator.clipboard.writeText(row.value).then(
+      () => message.success(t('action.copied'), 1.2),
+      () => message.error(t('action.copyFailed')),
+    );
+  };
+
   return (
     <div className={styles.plainRows}>
       {rows.map((row, index) => (
-        <div className={styles.plainRow} key={`${row.name}-${index}`}>
+        <div
+          className={styles.plainRow}
+          key={`${row.name}-${index}`}
+          role="button"
+          tabIndex={0}
+          title={copyHint}
+          aria-label={`${row.name}: ${row.value}. ${copyHint}`}
+          onDoubleClick={() => copy(row)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              copy(row);
+            }
+          }}
+        >
           <span className={styles.plainRowName}>{row.name}</span>
           <span className={styles.plainRowValue}>{row.value}</span>
         </div>
@@ -111,6 +142,13 @@ export function ResponsePanel({ loading, error, reply }: ResponsePanelProps) {
     }
   };
 
+  const withCount = (label: string, count: number) => (
+    <span className={styles.tabLabel}>
+      {label}
+      {count > 0 && <span className={styles.tabCount}>{count}</span>}
+    </span>
+  );
+
   if (loading) {
     return (
       <div className={styles.responseFill} role="status">
@@ -142,6 +180,7 @@ export function ResponsePanel({ loading, error, reply }: ResponsePanelProps) {
   }
 
   const statusClass = reply.status < 300 ? styles.statusOk : reply.status < 400 ? styles.statusWarn : styles.statusBad;
+  const requestHeaders = reply.requestHeaders ?? [];
 
   return (
     <div className={styles.responsePane}>
@@ -222,10 +261,24 @@ export function ResponsePanel({ loading, error, reply }: ResponsePanelProps) {
           },
           {
             key: 'headers',
-            label: t('apiDebug.responseHeaders'),
+            label: withCount(t('apiDebug.responseHeaders'), reply.headers.length),
             children: (
               <div className={styles.tabScroll}>
-                <PlainRows rows={reply.headers} />
+                <div className={styles.plainRowsHint}>{t('apiDebug.copyHeaderHint')}</div>
+                <HeaderRows rows={reply.headers} copyHint={t('apiDebug.copyHeaderHint')} />
+              </div>
+            ),
+          },
+          {
+            // The exact headers this request went out with: the user's rows
+            // plus the Content-Type this command adds, so nothing that is
+            // actually on the wire is hidden.
+            key: 'requestHeaders',
+            label: withCount(t('apiDebug.requestHeaders'), requestHeaders.length),
+            children: (
+              <div className={styles.tabScroll}>
+                <div className={styles.plainRowsHint}>{t('apiDebug.copyHeaderHint')}</div>
+                <HeaderRows rows={requestHeaders} copyHint={t('apiDebug.copyHeaderHint')} />
               </div>
             ),
           },

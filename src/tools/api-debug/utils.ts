@@ -27,7 +27,10 @@ export interface HttpState {
 export interface HttpReply {
   status: number;
   reason: string;
+  /** Response headers as received. */
   headers: { name: string; value: string }[];
+  /** Effective request headers as sent (user rows + auto Content-Type). */
+  requestHeaders: { name: string; value: string }[];
   bodyText: string | null;
   bodyBase64: string | null;
   size: number;

@@ -56,7 +56,12 @@ fn default_follow_redirects() -> bool {
 pub struct HttpReply {
     pub status: u16,
     pub reason: String,
+    /// Response headers as received.
     pub headers: Vec<HeaderPair>,
+    /// Effective request headers as sent: the user's rows, anything this
+    /// command adds (the automatic Content-Type) and the wire-level headers the
+    /// HTTP stack appends (Host, Content-Length).
+    pub request_headers: Vec<HeaderPair>,
     pub body_text: Option<String>,
     pub body_base64: Option<String>,
     pub size: u64,
@@ -64,6 +69,69 @@ pub struct HttpReply {
     pub time_ms: u64,
     pub final_url: String,
     pub content_type: Option<String>,
+}
+
+fn header_pairs(headers: &reqwest::header::HeaderMap) -> Vec<HeaderPair> {
+    headers
+        .iter()
+        .map(|(name, value)| HeaderPair {
+            name: name.as_str().to_string(),
+            value: String::from_utf8_lossy(value.as_bytes()).into_owned(),
+        })
+        .collect()
+}
+
+fn header_index(headers: &[HeaderPair], name: &str) -> Option<usize> {
+    headers
+        .iter()
+        .position(|pair| pair.name.eq_ignore_ascii_case(name))
+}
+
+/// The headers the HTTP stack will actually put on the wire. `Request::headers`
+/// only holds what reqwest set; hyper adds `Host` and `Content-Length` while
+/// encoding, and drops `Content-Length` when the body is chunked. Mirror those
+/// rules (hyper-util legacy client + h1 role encode) so the UI can show the
+/// complete request without guessing.
+fn effective_request_headers(
+    request: &reqwest::Request,
+    body_len: Option<usize>,
+) -> Vec<HeaderPair> {
+    let mut headers = header_pairs(request.headers());
+
+    // No body: hyper removes Transfer-Encoding outright.
+    if body_len.is_none() {
+        if let Some(index) = header_index(&headers, "transfer-encoding") {
+            headers.remove(index);
+        }
+    } else if header_index(&headers, "transfer-encoding").is_some() {
+        // Chunked bodies carry no Content-Length.
+        if let Some(index) = header_index(&headers, "content-length") {
+            headers.remove(index);
+        }
+    } else if header_index(&headers, "content-length").is_none() {
+        headers.push(HeaderPair {
+            name: "content-length".to_string(),
+            value: body_len.unwrap_or_default().to_string(),
+        });
+    }
+
+    if header_index(&headers, "host").is_none() {
+        let url = request.url();
+        if let Some(host) = url.host_str() {
+            // `Url::port` already folds away the scheme's default port, which
+            // matches hyper's `get_non_default_port` host derivation.
+            let value = match url.port() {
+                Some(port) => format!("{host}:{port}"),
+                None => host.to_string(),
+            };
+            headers.push(HeaderPair {
+                name: "host".to_string(),
+                value,
+            });
+        }
+    }
+
+    headers
 }
 
 #[tauri::command]
@@ -100,15 +168,22 @@ pub async fn http_request(spec: HttpSpec) -> Result<HttpReply, String> {
     }
 
     let client = client_for(spec.follow_redirects)?;
-    let mut request = client
+    let mut builder = client
         .request(method, url)
         .timeout(timeout)
         .headers(headers);
     if let Some(body) = &body {
-        request = request.body(body.clone());
+        builder = builder.body(body.clone());
     }
-    let response = request
-        .send()
+    // Build before sending so the reply can report the exact header map the
+    // request carries — including the auto Content-Type above, which never
+    // appears in the user's own header rows.
+    let request = builder
+        .build()
+        .map_err(|err| format!("invalid request: {err}"))?;
+    let request_headers = effective_request_headers(&request, body.as_ref().map(|text| text.len()));
+    let response = client
+        .execute(request)
         .await
         .map_err(|err| format!("request failed: {err}"))?;
 
@@ -118,14 +193,7 @@ pub async fn http_request(spec: HttpSpec) -> Result<HttpReply, String> {
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
         .map(|value| value.to_str().unwrap_or_default().to_string());
-    let reply_headers = response
-        .headers()
-        .iter()
-        .map(|(name, value)| HeaderPair {
-            name: name.as_str().to_string(),
-            value: String::from_utf8_lossy(value.as_bytes()).into_owned(),
-        })
-        .collect::<Vec<_>>();
+    let reply_headers = header_pairs(response.headers());
 
     let mut bytes: Vec<u8> = Vec::new();
     let mut truncated = false;
@@ -163,6 +231,7 @@ pub async fn http_request(spec: HttpSpec) -> Result<HttpReply, String> {
         status: status.as_u16(),
         reason: status.canonical_reason().unwrap_or("").to_string(),
         headers: reply_headers,
+        request_headers,
         body_text,
         body_base64,
         size,
@@ -297,5 +366,119 @@ mod tests {
         // without one, so it pins the install in `client_for`.
         assert!(client_for(true).is_ok());
         assert!(client_for(false).is_ok());
+    }
+
+    /// Reads one request off the accepted socket, answers it, returns the raw
+    /// request head. Nonblocking accept with a deadline so a failing client
+    /// fails the test instead of hanging it.
+    fn read_wire_request(listener: &std::net::TcpListener) -> String {
+        use std::io::{Read, Write};
+        use std::time::{Duration, Instant};
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let mut stream = loop {
+            match listener.accept() {
+                Ok((stream, _)) => break stream,
+                Err(err)
+                    if err.kind() == std::io::ErrorKind::WouldBlock
+                        && Instant::now() < deadline =>
+                {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(err) => panic!("accept failed: {err}"),
+            }
+        };
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        let mut wire = Vec::new();
+        let mut buf = [0u8; 1024];
+        while !wire.windows(4).any(|window| window == b"\r\n\r\n") {
+            match stream.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => wire.extend_from_slice(&buf[..n]),
+                Err(_) => break,
+            }
+        }
+        let _ = stream
+            .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\nok");
+        String::from_utf8_lossy(&wire).to_lowercase()
+    }
+
+    /// The reported request headers must match what a server actually receives
+    /// — including the Host and Content-Length hyper appends at send time, and
+    /// no Content-Length when the request has no body.
+    #[test]
+    fn reports_the_headers_that_reach_the_wire() {
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        listener.set_nonblocking(true).expect("nonblocking");
+        let addr = listener.local_addr().expect("addr");
+        let server = std::thread::spawn(move || {
+            (read_wire_request(&listener), read_wire_request(&listener))
+        });
+
+        let post = tauri::async_runtime::block_on(http_request(HttpSpec {
+            method: "POST".to_string(),
+            url: format!("http://{addr}/echo"),
+            headers: vec![HeaderPair {
+                name: "x-trace".to_string(),
+                value: "1".to_string(),
+            }],
+            body: Some("hi".to_string()),
+            body_content_type: Some("text/plain".to_string()),
+            timeout_ms: 5_000,
+            follow_redirects: false,
+        }))
+        .expect("post request");
+        let get = tauri::async_runtime::block_on(http_request(HttpSpec {
+            method: "GET".to_string(),
+            url: format!("http://{addr}/echo"),
+            headers: vec![],
+            body: None,
+            body_content_type: None,
+            timeout_ms: 5_000,
+            follow_redirects: false,
+        }))
+        .expect("get request");
+
+        let (post_wire, get_wire) = server.join().expect("server");
+
+        let reported = |reply: &HttpReply| -> Vec<String> {
+            reply
+                .request_headers
+                .iter()
+                .map(|pair| format!("{}: {}", pair.name, pair.value))
+                .collect()
+        };
+        for line in reported(&post) {
+            assert!(
+                post_wire.contains(&line),
+                "reported header missing on the wire: {line}\n--- wire ---\n{post_wire}"
+            );
+        }
+        for line in reported(&get) {
+            assert!(
+                get_wire.contains(&line),
+                "reported header missing on the wire: {line}\n--- wire ---\n{get_wire}"
+            );
+        }
+
+        // POST: the server sees the auto Content-Type, its length and the host.
+        assert!(reported(&post).contains(&"content-type: text/plain".to_string()));
+        assert!(reported(&post).contains(&"content-length: 2".to_string()));
+        assert!(reported(&post)
+            .iter()
+            .any(|line| line.starts_with("host: 127.0.0.1:")));
+
+        // GET: hyper sends no Content-Length, so neither may the panel claim one.
+        assert!(!get_wire.contains("content-length"));
+        assert!(!reported(&get)
+            .iter()
+            .any(|line| line.starts_with("content-length:")));
+        assert!(reported(&get)
+            .iter()
+            .any(|line| line.starts_with("host: 127.0.0.1:")));
     }
 }
