@@ -1,0 +1,37 @@
+AGENTS.md
+  s_0f41e80c3097ff::t_4c624675bce135 74
+  s_0f41e80c3097ff::t_f8c88c8000db1d 5
+  s_0f41e80c3097ff::t_b78217f3c33ff4 81
+DESIGN.md
+  s_0f41e80c3097ff::t_2a808a74fea960 10
+  s_0f41e80c3097ff::t_92e0e19b8d3094 99
+  s_0f41e80c3097ff::t_b6d75f59827cb9 125
+  s_0f41e80c3097ff::t_b88961707809e7 77
+  s_0f41e80c3097ff::t_6b1ca52b996add 204
+  s_0f41e80c3097ff::t_0009622d3d351c 296-300
+  s_0f41e80c3097ff::t_c5a5e92a7631d7 14-22
+  s_0f41e80c3097ff::t_00cfe16ad59ee9 93
+  s_0f41e80c3097ff::t_82c906077859f0 214
+  s_0f41e80c3097ff::t_af0d358f2a1b89 218
+  s_0f41e80c3097ff::t_c67fde983ccffa 60-63
+  s_0f41e80c3097ff::t_885e1391e2e0e5 165
+README.md
+  s_0f41e80c3097ff::t_4b18366aa01e75 38
+  s_0f41e80c3097ff::t_6f867c02370fb2 5,9-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "539ab6472e933aa043674baf25fe1c339c50e496",
+  "prompts": {},
+  "sessions": {
+    "s_0f41e80c3097ff": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_e1c9cd7b7ffenUoFN5sn3gxnh5",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    }
+  }
+}
