@@ -7,19 +7,19 @@
 - **Desktop-native**: built with Tauri and system WebView, with Rust for native capabilities
 - **Modular**: each tool is registered through a shared `ToolMeta` contract
 - **Stateful**: tool state, ordering, visibility, and preferences are persisted locally
-- **Practical**: combines terminal, text/code utilities, note taking, diffing, calculation, and image export
+- **Practical**: combines terminal, HTTP debugging, text/code utilities, note taking, diffing, calculation, and image export
 
 ## 2. Implemented Tools
 
-| Tool           | Current implementation                                                                                                                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Terminal       | Multi-tab local shell with Rust PTY backend, shell selection, system font selection, font size control, UTF-8-safe output streaming, and session continuity across navigation                               |
-| API Debug      | HTTP request workbench with method/URL bar, params/headers/body editors, timeout and redirect settings, response body and headers, effective request headers, copy-as-cURL, and 20-entry persisted history  |
-| JSON Formatter | CodeMirror 6 editor with format, minify, unescape, JSONC-aware formatting, copy/clear actions, and persisted content                                                                                        |
-| Numbox         | Instrument-style calculator and timestamp workspace with mathjs expression evaluation, hex/binary readouts, unix timestamp/date conversion, automatic seconds/milliseconds detection, and persisted history |
-| Diff           | GitHub-style unified review diff with line numbers, inline word highlights, collapsed unchanged sections, expand-all controls, and persisted inputs                                                         |
-| Notepad        | Multi-tab local notes and file editing (up to 20 tabs) with CodeMirror 6, local open/save, JSON formatting, and persisted tab state                                                                         |
-| Image to PDF   | Multi-image A4 export with 1-4 images per page, layout presets, drag reorder, preview paging, optional size limit, and save dialog integration                                                              |
+| Tool           | Current implementation                                                                                                                                                                                                                                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Terminal       | Multi-tab local shell over a Rust PTY backend (unix fork/exec, Windows ConPTY), shell picker with remembered default, system monospace font selection, font size control, tab locking, display refresh, UTF-8-safe output streaming, and session continuity across navigation                              |
+| API Debug      | Insomnia-style HTTP workbench with method/URL bar, params/headers/body (none/JSON/form/raw) editors, timeout and redirect settings, draggable request/response split, response body and headers, effective request headers, copy-as-cURL, Cmd/Ctrl+Enter send, binary save, and 20-entry persisted history |
+| JSON Formatter | CodeMirror 6 editor with format, minify, unescape, JSONC-aware formatting, inline JSONC diagnostics with first-error selection, copy/clear actions, and persisted content                                                                                                                                  |
+| Numbox         | Instrument-style calculator and timestamp workspace with mathjs expression evaluation, live result preview, hex/binary readouts, unix timestamp/date conversion, automatic seconds/milliseconds detection, quick presets, and isolated persisted histories (100 calculations / 20 conversions)             |
+| Diff           | CodeMirror 6 original/modified inputs with a resizable split, JSON format/unescape, a unified compare view with line numbers, inline word highlights, collapsed unchanged sections, expand/collapse-all controls, and persisted inputs                                                                     |
+| Notepad        | Multi-tab local notes and file editing (up to 20 tabs) with CodeMirror 6, language auto-detection, local open/save, JSON formatting, Cmd/Ctrl+click URL opening, rename/delete, character/line/selection stats, and persisted tab state                                                                    |
+| Image to PDF   | Multi-image A4 export with 1-4 images per page, vertical/horizontal layout for 2-3 images, scale and margin controls, uniform scaling for two images, drag reorder, preview paging, optional size limit via JPEG quality search, and save dialog integration                                               |
 
 ## 3. Tech Stack
 
@@ -57,6 +57,10 @@
 | `parking_lot`                                    | PTY manager synchronization                |
 | `rand`                                           | PTY session ID generation                  |
 | `portable-pty`                                   | ConPTY sessions on Windows (10 1809+)      |
+| `reqwest`                                        | HTTP client for the API Debug command      |
+| `rustls`                                         | TLS provider used by `reqwest`             |
+| `base64`                                         | Binary response payload transfer           |
+| `serde` / `serde_json`                           | Command and event payload serialization    |
 | `tauri-plugin-updater`                           | App updates                                |
 | `tauri-plugin-single-instance`                   | Single-instance behavior in release builds |
 | `tauri-plugin-dialog`, `fs`, `opener`, `process` | Native file/system integrations            |
@@ -70,6 +74,7 @@
 - `src/components/SettingsMenuButton/` exposes language switching, update checks, and About entry
 - `src/components/TitleBar/` and `PinToggle/` provide per-platform window chrome and the always-on-top control
 - `src/components/ToolLayout/`, `StatusBar/`, `FontSizeControl/`, and `EmptyState/` provide shared tool chrome
+- `src/components/EditorContextMenu.tsx` and `MarkdownBody/` provide the shared editor context menu and Markdown rendering
 
 ### 4.2 Tool registry and shared state
 
@@ -85,11 +90,13 @@
   - `useResizablePanels` for split-pane tools
   - `useEditorFontSize` for shared editor font controls
   - `useCodemirror` for the shared CodeMirror 6 editor and its find/replace panel
+- `src/hooks/cmSearchPanel.ts` owns the shared docked find/replace panel and its per-file session store
 
 ### 4.3 Native bridge
 
 - `src-tauri/src/main.rs` registers commands, tray behavior, updater integration, and macOS menu wiring
 - `src-tauri/src/pty.rs` manages terminal session lifecycle, IO, and resizing
+- `src-tauri/src/http_request.rs` executes one-shot HTTP requests for API Debug (reqwest, 20 MB response cap, effective request headers)
 
 ### 4.4 Release-note flow
 
@@ -115,6 +122,7 @@ firewood/
 │   ├── tauri.macos.conf.json
 │   ├── tauri.windows.conf.json
 │   └── src/
+│       ├── http_request.rs
 │       ├── main.rs
 │       └── pty.rs
 ├── src/
@@ -154,6 +162,7 @@ firewood/
 │   ├── theme/
 │   │   └── palette.ts
 │   ├── tools/
+│   │   ├── api-debug/
 │   │   ├── img-to-pdf/
 │   │   ├── json-formatter/
 │   │   ├── notepad/
@@ -192,7 +201,7 @@ To add a new tool:
 
 1. Create `src/tools/<tool-id>/index.tsx` and export the tool component
 2. Register the tool in `src/router/tools.tsx`
-3. Add i18n labels if the tool needs localized names or text
+3. Add i18n labels (`toolName.<id>` and any tool copy) if the tool needs localized names or text
 
 ## 7. Runtime Features
 
@@ -202,11 +211,11 @@ Users can reorder tools and toggle visibility from the sidebar menu. Both order 
 
 ### Persistence
 
-Most tools store working state locally, including note tabs, editor font sizes, diff inputs, and calculator and timestamp history.
+Most tools store working state locally, including note tabs, editor font sizes, diff inputs, API Debug request/history state, calculator and timestamp history, and terminal font and shell preferences.
 
 ### Updates
 
-The updater checks once shortly after launch and then every 5 hours. Manual checks are available from both the tray menu and the in-app settings menu.
+The updater checks about 3 seconds after launch and then every 5 hours. Manual checks are available from both the tray menu and the in-app settings menu.
 
 ### About and release notes
 
@@ -284,9 +293,11 @@ Weights are 400 / 500 / 600 only. Numeric UI uses `tabular-nums`.
 
 - Spacing: 4 / 8 / 12 / 16 / 24 / 32. Tool pages use 16px top and 24px side
   padding.
-- Radii: 8px controls, 12px panels/tool frames, 16px dialogs, 999px pills.
-- One elevation token for floating layers (menus, modals, popovers). Content
-  cards are separated by a 1px divider, never a shadow.
+- Radii: 6px compact controls, 8px controls, 12px panels/tool frames, 16px
+  dialogs, 999px pills.
+- Shared panel/popover shadow tokens are the only elevation for floating layers
+  (menus, modals, popovers). Content cards are separated by a 1px divider, never
+  a shadow.
 - Every tool uses the same 44px header bar attached to its work area; it is not
   a floating card. Terminal/Notepad tab strips occupy the same slot.
 

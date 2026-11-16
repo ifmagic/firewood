@@ -2,11 +2,12 @@
 
 Firewood is a local-first desktop utility suite for developers, built with Tauri, React, and TypeScript.
 
-It brings terminal, text/code utilities, notes, diffing, calculation, and image export workflows into one lightweight app.
+It brings terminal, HTTP debugging, text/code utilities, notes, diffing, calculation, and image export workflows into one lightweight app.
 
 ## Highlights
 
-- **Local-first**: most workflows run on-device, including a native PTY-backed terminal
+- **Local-first**: most workflows run on-device, including a native PTY-backed terminal and local note/file editing
+- **Integrated toolset**: terminal, API Debug, JSON formatter, Numbox calculator/timestamp, text diff, notepad, and image-to-PDF export
 - **Customizable workspace**: reorder tools, hide unused entries, and keep state between launches
 - **Desktop integrations**: system tray, auto update, single-instance behavior, and macOS native menus
 - **Bilingual UI**: English and Simplified Chinese, with auto-detection and in-app switching
@@ -34,7 +35,7 @@ Version sync to `tauri.conf.json` and `Cargo.toml` runs automatically via `prebu
 
 ## Documentation
 
-See [DESIGN.md](./DESIGN.md) for architecture, implemented tools, and extension points.
+See [DESIGN.md](./DESIGN.md) for architecture, implemented tools, and extension points, and [AGENTS.md](./AGENTS.md) for repository conventions.
 
 ## License
 
