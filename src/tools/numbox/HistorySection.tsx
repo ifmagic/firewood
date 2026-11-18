@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import EmptyState from '../../components/EmptyState';
 import styles from './Numbox.module.css';
 
 interface Props<T> {
@@ -76,7 +77,7 @@ export default function HistorySection<T extends { id: string }>({
         )}
       </div>
       {count === 0 ? (
-        <div className={styles.histEmpty}>{t('numbox.noHistory')}</div>
+        <EmptyState title={t('numbox.noHistory')} />
       ) : (
         <div className={styles.histList}>
           {shown.map((rec) => (

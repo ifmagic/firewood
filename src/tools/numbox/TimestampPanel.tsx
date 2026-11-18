@@ -184,6 +184,7 @@ export default function TimestampPanel() {
             size="small"
             icon={<CopyOutlined />}
             className={styles.histCopyBtn}
+            aria-label={t('numbox.copyDetails')}
             onClick={() => {
               navigator.clipboard.writeText(formatRecordForCopy(rec, t));
               message.success(t('action.copied'));

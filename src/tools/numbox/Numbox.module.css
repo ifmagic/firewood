@@ -207,6 +207,24 @@
 	color: var(--fw-charcoal-amber-bright);
 }
 
+/* Reset the native button so the click-to-copy result keeps the VFD
+   display's own typography and the focus ring is our own. */
+.resultValueBtn {
+	display: flex;
+	align-items: baseline;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: right;
+}
+
+.resultValueBtn:focus-visible {
+	outline: 1px solid var(--fw-charcoal-amber);
+	outline-offset: 2px;
+}
+
 /* Preview confirmation: a soft ember wash on the dark glass (was a green
    flash — a foreign hue in the warm palette). */
 .resultFlash {

@@ -125,6 +125,7 @@ export function HttpPanel({ state, onPatch }: HttpPanelProps) {
               <div className={styles.bodyTabActions}>
                 <Segmented
                   size="small"
+                  aria-label={t('apiDebug.bodyType')}
                   value={state.bodyType}
                   onChange={(next) => onPatch({ bodyType: next as BodyType })}
                   options={[

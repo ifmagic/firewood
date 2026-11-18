@@ -144,6 +144,7 @@ const zhCN = {
     bodyJson: 'JSON',
     bodyForm: '表单',
     bodyRaw: '原始文本',
+    bodyType: '请求体类型',
     bodyNoneHint: '此请求没有请求体',
     bodyPlaceholder: '请求体内容…',
     formatJson: '格式化 JSON',
@@ -344,6 +345,7 @@ const zhCN = {
     previousPage: '上一页',
     nextPage: '下一页',
     imageAlt: '图片 {{index}}',
+    thumbnails: '图片',
     readFailed: '有 {{count}} 张图片读取失败',
   },
 

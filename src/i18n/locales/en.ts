@@ -144,6 +144,7 @@ const en = {
     bodyJson: 'JSON',
     bodyForm: 'Form',
     bodyRaw: 'Raw',
+    bodyType: 'Body type',
     bodyNoneHint: 'This request has no body',
     bodyPlaceholder: 'Request body…',
     formatJson: 'Format JSON',
@@ -344,6 +345,7 @@ const en = {
     previousPage: 'Previous page',
     nextPage: 'Next page',
     imageAlt: 'Image {{index}}',
+    thumbnails: 'Images',
     readFailed: '{{count}} image(s) failed to read',
   },
 

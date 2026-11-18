@@ -6,6 +6,7 @@ import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile } from '@tauri-apps/plugin-fs';
 import { useTranslation } from 'react-i18next';
 import ToolLayout from '../../components/ToolLayout';
+import EmptyState from '../../components/EmptyState';
 import dayjs from 'dayjs';
 import styles from './ImgToPdf.module.css';
 
@@ -210,6 +211,7 @@ export default function ImgToPdf() {
   const [maxSizeInput, setMaxSizeInput] = useState<string>('');
   const pointerOrigin = useRef<{ idx: number; x: number; y: number } | null>(null);
   const processedUploadUidsRef = useRef<Set<string>>(new Set());
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const applyPhonePreset = () => {
     setImageScalePct(78);
@@ -254,19 +256,45 @@ export default function ImgToPdf() {
     [draggingIdx],
   );
 
+  const moveItem = useCallback((from: number, to: number) => {
+    setItems((prev) => {
+      if (from === to || from < 0 || from >= prev.length || to < 0 || to > prev.length) {
+        return prev;
+      }
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+  }, []);
+
   const handlePointerUp = useCallback(() => {
     if (draggingIdx !== null && overIdx !== null && draggingIdx !== overIdx) {
-      setItems((prev) => {
-        const next = [...prev];
-        const [moved] = next.splice(draggingIdx, 1);
-        next.splice(overIdx, 0, moved);
-        return next;
-      });
+      moveItem(draggingIdx, overIdx);
     }
     pointerOrigin.current = null;
     setDraggingIdx(null);
     setOverIdx(null);
-  }, [draggingIdx, overIdx]);
+  }, [draggingIdx, overIdx, moveItem]);
+
+  const handleThumbKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>, idx: number) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+        return;
+      }
+      e.preventDefault();
+      const dir = e.key === 'ArrowRight' ? 1 : -1;
+      const to = idx + dir;
+      if (to < 0 || to >= items.length) {
+        return;
+      }
+      const movedId = items[idx].id;
+      moveItem(idx, to);
+      // Keep the focus attached to the reordered card across the render.
+      setTimeout(() => cardRefs.current[movedId]?.focus(), 0);
+    },
+    [items, moveItem],
+  );
 
   const handleUploadChange: UploadProps['onChange'] = ({ fileList }) => {
     setUploadFileList(fileList);
@@ -403,6 +431,8 @@ export default function ImgToPdf() {
               </div>
               <div
                 className={styles.thumbGrid}
+                role="list"
+                aria-label={t('imgToPdf.thumbnails')}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
                 onPointerLeave={handlePointerUp}
@@ -411,7 +441,14 @@ export default function ImgToPdf() {
                   <div
                     key={item.id}
                     data-thumb-idx={idx}
+                    role="listitem"
+                    tabIndex={0}
+                    aria-label={t('imgToPdf.imageAlt', { index: idx + 1 })}
+                    ref={(el) => {
+                      cardRefs.current[item.id] = el;
+                    }}
                     onPointerDown={(e) => handlePointerDown(e, idx)}
+                    onKeyDown={(e) => handleThumbKeyDown(e, idx)}
                     className={styles.thumbCard}
                     style={{
                       // Inset ring instead of a thicker border: the drop target must
@@ -571,10 +608,7 @@ export default function ImgToPdf() {
         {/* ── Right preview ── */}
         <div className={styles.previewPanel}>
           {!hasImages ? (
-            <div className={styles.previewEmpty}>
-              <FilePdfOutlined className={styles.previewEmptyIcon} />
-              <Text type="secondary">{t('imgToPdf.previewHint')}</Text>
-            </div>
+            <EmptyState title={t('imgToPdf.previewHint')} />
           ) : (
             <>
               <div className={styles.previewPaper}>

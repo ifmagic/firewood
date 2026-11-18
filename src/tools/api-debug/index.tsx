@@ -36,6 +36,8 @@ const METHOD_COLOR: Record<string, string | undefined> = {
   PUT: 'methodPost',
   PATCH: 'methodPost',
   DELETE: 'methodDelete',
+  HEAD: 'methodGet',
+  OPTIONS: 'methodGet',
 };
 
 /**
@@ -61,6 +63,7 @@ export default function ApiDebug() {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reply, setReply] = useState<HttpReply | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const shellRef = useRef<HTMLDivElement | null>(null);
   const paneRowRef = useRef<HTMLDivElement | null>(null);
@@ -240,6 +243,7 @@ export default function ApiDebug() {
                   icon={<CodeOutlined />}
                   className="fw-tool-iconDangerButton"
                   aria-label={t('apiDebug.copyCurl')}
+                  disabled={!httpState.url.trim()}
                   onClick={copyCurl}
                 />
               </Tooltip>
@@ -247,6 +251,8 @@ export default function ApiDebug() {
                 menu={{ items: historyItems, onClick: onHistoryMenuClick }}
                 trigger={['click']}
                 placement="bottomRight"
+                open={history.length > 0 ? historyOpen : false}
+                onOpenChange={setHistoryOpen}
               >
                 <Tooltip title={t('apiDebug.history')}>
                   <Button
@@ -254,6 +260,8 @@ export default function ApiDebug() {
                     icon={<HistoryOutlined />}
                     className="fw-tool-iconDangerButton"
                     aria-label={t('apiDebug.history')}
+                    aria-haspopup="menu"
+                    aria-expanded={historyOpen}
                   />
                 </Tooltip>
               </Dropdown>

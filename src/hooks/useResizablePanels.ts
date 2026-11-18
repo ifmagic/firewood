@@ -10,25 +10,25 @@ export function useResizablePanels(initialLeftPercent = 50, min = 20, max = 80) 
   const [leftPercent, setLeftPercent] = useState(initialLeftPercent);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const onDividerMouseDown = useCallback(
-    (e: React.MouseEvent) => {
+  const onDividerPointerDown = useCallback(
+    (e: React.PointerEvent) => {
       e.preventDefault();
       const container = containerRef.current;
       if (!container) return;
 
-      const onMouseMove = (ev: MouseEvent) => {
+      const onPointerMove = (ev: PointerEvent) => {
         const rect = container.getBoundingClientRect();
         const ratio = ((ev.clientX - rect.left) / rect.width) * 100;
         setLeftPercent(Math.min(Math.max(ratio, min), max));
       };
 
-      const onMouseUp = () => {
-        document.removeEventListener('mousemove', onMouseMove);
-        document.removeEventListener('mouseup', onMouseUp);
+      const onPointerUp = () => {
+        document.removeEventListener('pointermove', onPointerMove);
+        document.removeEventListener('pointerup', onPointerUp);
       };
 
-      document.addEventListener('mousemove', onMouseMove);
-      document.addEventListener('mouseup', onMouseUp);
+      document.addEventListener('pointermove', onPointerMove);
+      document.addEventListener('pointerup', onPointerUp);
     },
     [min, max],
   );
@@ -54,7 +54,7 @@ export function useResizablePanels(initialLeftPercent = 50, min = 20, max = 80) 
     min,
     max,
     containerRef,
-    onDividerMouseDown,
+    onDividerPointerDown,
     onDividerKeyDown,
   };
 }

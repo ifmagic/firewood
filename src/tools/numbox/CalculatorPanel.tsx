@@ -373,6 +373,7 @@ export default function CalculatorPanel() {
             size="small"
             icon={<CopyOutlined />}
             className={styles.histCopyBtn}
+            aria-label={t('numbox.copyDetails')}
             onClick={() => {
               navigator.clipboard.writeText(formatRecordForCopy(rec, t));
               message.success(t('action.copied'));
@@ -442,6 +443,12 @@ export default function CalculatorPanel() {
               type="button"
               className={styles.backspaceBtn}
               aria-label={t('calculator.ariaBackspace')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  backspace();
+                }
+              }}
               onMouseDown={(e) => e.preventDefault()}
               onPointerDown={startHold}
               onPointerUp={stopHold}
@@ -456,10 +463,20 @@ export default function CalculatorPanel() {
           <div className={styles.resultArea} key={numResult == null ? 'none' : String(numResult)}>
             <div className={styles.resultMain}>
               <span className={styles.resultEquals}>=</span>
-              <span
-                className={`${styles.resultValue}${resultClickable ? ` ${styles.resultFlash} ${styles.resultValueClickable}` : ''}`}
+              <button
+                type="button"
+                className={`${styles.resultValueBtn} ${styles.resultValue}${
+                  resultClickable ? ` ${styles.resultFlash} ${styles.resultValueClickable}` : ''
+                }`}
                 onClick={resultClickable ? copyResult : undefined}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && resultClickable) {
+                    e.preventDefault();
+                    copyResult();
+                  }
+                }}
                 title={resultClickable ? t('action.copy') : undefined}
+                aria-label={resultClickable ? t('action.copy') : undefined}
               >
                 {hasError ? (
                   <span className={styles.resultError}>{t('calculator.invalidExpression')}</span>
@@ -468,7 +485,7 @@ export default function CalculatorPanel() {
                 ) : expr.trim() ? (
                   <span className={styles.resultEllipsis}>…</span>
                 ) : null}
-              </span>
+              </button>
             </div>
             {isInteger && (
               <div className={styles.resultBases}>

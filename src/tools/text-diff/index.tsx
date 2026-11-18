@@ -140,7 +140,7 @@ function renderHunkBody(item: Hunk | Fold, collapseLabel?: string, onCollapse?: 
       <div className={styles.hunkHead}>
         <span className={styles.hunkLabel}>{item.header}</span>
         {onCollapse && collapseLabel && (
-          <button type="button" className={styles.hunkBtn} onClick={onCollapse}>
+          <button type="button" className={styles.hunkBtn} onClick={onCollapse} aria-expanded={true}>
             {collapseLabel}
           </button>
         )}
@@ -157,7 +157,7 @@ export default function TextDiff() {
   const [compared, setCompared] = usePersistentState('tool:text-diff:compared', false);
   const [expanded, setExpanded] = useState<string[]>([]);
   const { fontSize, increase, decrease } = useEditorFontSize();
-  const { leftPercent, min, max, containerRef, onDividerMouseDown, onDividerKeyDown } = useResizablePanels();
+  const { leftPercent, min, max, containerRef, onDividerPointerDown, onDividerKeyDown } = useResizablePanels();
 
   const model = useMemo(
     () => (compared ? buildModel(original, modified) : EMPTY_MODEL),
@@ -257,7 +257,7 @@ export default function TextDiff() {
                   aria-valuemin={min}
                   aria-valuemax={max}
                   tabIndex={0}
-                  onMouseDown={onDividerMouseDown}
+                  onPointerDown={onDividerPointerDown}
                   onKeyDown={onDividerKeyDown}
                 >
                   <div className="fw-tool-dividerGrip" />
@@ -294,7 +294,12 @@ export default function TextDiff() {
                             <span className={styles.foldLabel}>{item.header}</span>
                             <span>{t('textDiff.unchangedHidden', { count: item.count })}</span>
                           </div>
-                          <button type="button" className={styles.foldBtn} onClick={() => toggleFold(item.id)}>
+                          <button
+                            type="button"
+                            className={styles.foldBtn}
+                            onClick={() => toggleFold(item.id)}
+                            aria-expanded={false}
+                          >
                             {t('textDiff.showUnchanged', { count: item.count })}
                           </button>
                         </div>

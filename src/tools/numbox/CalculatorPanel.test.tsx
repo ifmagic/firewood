@@ -212,8 +212,8 @@ describe('CalculatorPanel history panel', () => {
 
     clickOneOf(['确认清空', 'Confirm']);
     expect(histItems()).toHaveLength(0);
-    const emptyText = container?.querySelector('[class*="histEmpty"]')?.textContent ?? '';
-    expect(['暂无记录', 'No records']).toContain(emptyText);
+    const emptyTitle = container?.querySelector('[class*="mark"]')?.nextElementSibling?.textContent ?? '';
+    expect(['暂无记录', 'No records']).toContain(emptyTitle);
   });
 
   it('clicking a record refills the expression input', () => {

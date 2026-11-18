@@ -1208,6 +1208,7 @@ export default function TerminalPage() {
                   className="firewood-terminal-menu-select"
                   value={fontFamily}
                   onChange={(event) => applyFontFamily(event.target.value)}
+                  aria-label={t('terminal.fontFamily')}
                   style={{ fontFamily, fontSize: 11 }}
                 >
                   <option value={DEFAULT_FONT_FAMILY} style={{ fontFamily: DEFAULT_FONT_FAMILY }}>
@@ -1244,6 +1245,7 @@ export default function TerminalPage() {
                     onChange={(event) => setFontInput(event.target.value)}
                     onBlur={handleFontInputCommit}
                     onKeyDown={(event) => event.key === 'Enter' && handleFontInputCommit()}
+                    aria-label={t('terminal.fontSize')}
                   />
                   <button
                     type="button"
@@ -1268,6 +1270,7 @@ export default function TerminalPage() {
                   value={selectedShellValue}
                   onChange={(event) => handleShellChange(event.target.value)}
                   disabled={!activeTabState || shellOptions.length === 0}
+                  aria-label={t('terminal.shellPath')}
                 >
                   {shellOptions.map((shell) => (
                     <option key={shell} value={shell}>
