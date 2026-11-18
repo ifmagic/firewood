@@ -1,0 +1,76 @@
+src/hooks/useResizablePanels.ts
+  s_581e542dee6086::t_009c27915b9eb1 57
+  s_581e542dee6086::t_fe9a50a9d19335 13-14,19,25-27,30-31
+src/tools/numbox/TimestampPanel.tsx
+  s_581e542dee6086::t_ab5b4fdc15567c 187
+src/tools/numbox/HistorySection.tsx
+  s_581e542dee6086::t_25828a0cbc1731 5
+  s_581e542dee6086::t_e0d6e2c32356d8 80
+src/tools/numbox/CalculatorPanel.test.tsx
+  s_581e542dee6086::t_49ef95f2cd46e3 215-216
+src/i18n/locales/zh-CN.ts
+  s_581e542dee6086::t_32a6928822467a 147
+  s_581e542dee6086::t_1a2784fbc5d3db 348
+src/tools/text-diff/index.tsx
+  s_581e542dee6086::t_3f3ec92303cbe7 160
+  s_581e542dee6086::t_70d78fbe788d3c 143
+  s_581e542dee6086::t_935e73110680ce 297-302
+  s_581e542dee6086::t_89687c5799b8e5 260
+src/tools/numbox/Numbox.module.css
+  s_581e542dee6086::t_60164b78bae95e 210-227
+src/tools/img-to-pdf/ImgToPdf.module.css
+  s_581e542dee6086::t_af79e865c4a839 118-122
+  s_581e542dee6086::t_7be3fc21e381d5 138,142,147-176
+  s_581e542dee6086::t_074c1097a62a22 285
+  s_581e542dee6086::t_438968408c3b8b 177
+src/tools/text-diff/TextDiff.module.css
+  s_581e542dee6086::t_0712661ee83b9c 72,85
+  s_581e542dee6086::t_c32e339f1e06d7 68
+  s_581e542dee6086::t_cc3bbee7b9eb29 132,139
+  s_581e542dee6086::t_6c8349efcb4f11 144,152
+src/tools/terminal/terminal.css
+  s_581e542dee6086::t_6a1751c42716e5 477
+  s_581e542dee6086::t_5b6b465acde148 97
+  s_581e542dee6086::t_4d211a833ada3f 170-171,173,177,183-184,186,188-192
+src/i18n/locales/en.ts
+  s_581e542dee6086::t_30d13b6dd96040 348
+  s_581e542dee6086::t_5236cf2a775c67 147
+src/tools/api-debug/index.tsx
+  s_581e542dee6086::t_259a24af74a22b 66
+  s_581e542dee6086::t_e4d1cb960c36d0 246,254-255,263-264
+  s_581e542dee6086::t_cbb98e0d2d7c59 39-40
+src/tools/api-debug/HttpPanel.tsx
+  s_581e542dee6086::t_4f7e43af932dab 128
+src/tools/img-to-pdf/index.tsx
+  s_581e542dee6086::t_d43702e2ae96bd 444-449,451
+  s_581e542dee6086::t_2a54ac69463adc 214
+  s_581e542dee6086::t_c7c914132646cf 611
+  s_581e542dee6086::t_df6b1c8079f741 434-435
+  s_581e542dee6086::t_fab40148b741c2 9
+  s_581e542dee6086::t_c13143e33444ff 259-270,273,278-295,297
+  s_581e542dee6086::t_faa2a498505aed 296
+src/tools/numbox/CalculatorPanel.tsx
+  s_581e542dee6086::t_654e83a23c3ef6 446-451
+  s_581e542dee6086::t_780350ec6670fe 376
+  s_581e542dee6086::t_2a4b8849d3cb37 466-470,472-477,479,488
+src/tools/terminal/index.tsx
+  s_581e542dee6086::t_4fb615a629b517 1248
+  s_581e542dee6086::t_75c9df8fa532af 1273
+  s_581e542dee6086::t_e87980984c2bdc 1211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bcd33909a5291bb21510701574db0ba186a8b66e",
+  "prompts": {},
+  "sessions": {
+    "s_581e542dee6086": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_e1153f400ffemCrbvmlVYzZd4j",
+        "model": "Logos-Agentic-preview-1117"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    }
+  }
+}
