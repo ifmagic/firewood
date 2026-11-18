@@ -107,6 +107,32 @@
 	color: inherit;
 }
 
+.firewood-notepad-tabLabel {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	cursor: default;
+	user-select: none;
+}
+
+.firewood-notepad-tabLabel.isPinned {
+	font-weight: 600;
+}
+
+.firewood-notepad-tabLabel.isDragging {
+	opacity: 0.4;
+}
+
+.firewood-notepad-tabLabel.isDropBefore {
+	box-shadow: inset 2px 0 0 var(--fw-accent);
+	border-radius: 2px;
+}
+
+.firewood-notepad-tabLabel.isDropAfter {
+	box-shadow: inset -2px 0 0 var(--fw-accent);
+	border-radius: 2px;
+}
+
 .firewood-notepad-tabs .ant-tabs-tab-remove {
 	opacity: 0;
 	width: 0;

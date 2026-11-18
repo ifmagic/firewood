@@ -293,6 +293,8 @@ const en = {
     maxTabs: 'Maximum {{count}} tabs allowed',
     tabName: 'Tab Name',
     enterName: 'Enter tab name',
+    pinTab: 'Pin Tab',
+    unpinTab: 'Unpin Tab',
     formatJson: 'Format JSON',
     chars: 'chars',
     selected: 'selected',

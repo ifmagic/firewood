@@ -19,12 +19,13 @@ import { usePersistentState } from '../../hooks/usePersistentState';
 import { detectLanguage } from '../../utils/detectLanguage';
 import { formatJsonText } from '../../utils/jsonText';
 import { isMacPlatform } from '../../utils/platform';
-import { countCodePoints, getUrlAtColumn, normalizeUrl } from './helpers';
+import { countCodePoints, getUrlAtColumn, moveTab, normalizeUrl, pinTab, unpinTab } from './helpers';
 import './notepad.css';
 
 interface NoteTab {
   id: string;
   name: string;
+  pinned?: boolean;
   sourcePath?: string;
   sourceName?: string;
 }
@@ -72,6 +73,11 @@ function createTabId() {
 
 function getFileNameFromPath(filePath: string) {
   return filePath.split(/[\\/]/).pop() || filePath;
+}
+
+function getDropPlacement(element: HTMLElement, clientX: number) {
+  const rect = element.getBoundingClientRect();
+  return clientX < rect.left + rect.width / 2 ? 'before' : 'after';
 }
 
 function getPreferredSaveName(tab: NoteTab | null, fallbackName: string) {
@@ -125,6 +131,9 @@ export default function Notepad() {
   // Indirection so callbacks passed into useCodemirror can reach the stats scheduler,
   // which itself needs the viewRef returned by the hook.
   const scheduleStatsRef = useRef<() => void>(() => {});
+  const draggingTabRef = useRef<NoteTab | null>(null);
+  const [draggingTabId, setDraggingTabId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; placement: 'before' | 'after' } | null>(null);
 
   const activeTab = useMemo(() => tabs.find((tab) => tab.id === activeTabId) ?? null, [activeTabId, tabs]);
 
@@ -483,37 +492,123 @@ export default function Notepad() {
     }
   }, [viewRef]);
 
+  const openRenameDialog = useCallback(
+    (tab: NoteTab) => {
+      setEditingTabId(tab.id);
+      form.setFieldsValue({ name: tab.name });
+      setDialogMode('rename');
+    },
+    [form],
+  );
+
+  const handleToggleTabPin = useCallback(
+    (tab: NoteTab) => {
+      setTabs((currentTabs) => (tab.pinned ? unpinTab(currentTabs, tab.id) : pinTab(currentTabs, tab.id)));
+    },
+    [setTabs],
+  );
+
+  const handleTabDragStart = useCallback((tab: NoteTab, event: React.DragEvent<HTMLElement>) => {
+    draggingTabRef.current = tab;
+    setDraggingTabId(tab.id);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', tab.id);
+  }, []);
+
+  const handleTabDragOver = useCallback((tab: NoteTab, event: React.DragEvent<HTMLElement>) => {
+    const source = draggingTabRef.current;
+    if (!source || source.id === tab.id || Boolean(source.pinned) !== Boolean(tab.pinned)) {
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    setDropTarget({ id: tab.id, placement: getDropPlacement(event.currentTarget, event.clientX) });
+  }, []);
+
+  const handleTabDrop = useCallback(
+    (tab: NoteTab, event: React.DragEvent<HTMLElement>) => {
+      const source = draggingTabRef.current;
+      if (source) {
+        event.preventDefault();
+        const placement = getDropPlacement(event.currentTarget, event.clientX);
+        setTabs((currentTabs) => moveTab(currentTabs, source.id, tab.id, placement));
+      }
+      draggingTabRef.current = null;
+      setDraggingTabId(null);
+      setDropTarget(null);
+    },
+    [setTabs],
+  );
+
+  const handleTabDragEnd = useCallback(() => {
+    draggingTabRef.current = null;
+    setDraggingTabId(null);
+    setDropTarget(null);
+  }, []);
+
   const tabItems = useMemo(
     () =>
-      tabs.map((tab) => ({
-        key: tab.id,
-        label: (
-          <Dropdown
-            trigger={['contextMenu']}
-            menu={{
-              items: [{ key: 'rename', label: t('action.rename') }],
-              onClick: () => {
-                setEditingTabId(tab.id);
-                form.setFieldsValue({ name: tab.name });
-                setDialogMode('rename');
-              },
-            }}
-          >
-            <span
-              onDoubleClick={() => {
-                setEditingTabId(tab.id);
-                form.setFieldsValue({ name: tab.name });
-                setDialogMode('rename');
+      tabs.map((tab) => {
+        const dropClass =
+          dropTarget?.id === tab.id ? (dropTarget.placement === 'before' ? 'isDropBefore' : 'isDropAfter') : '';
+        const labelClassName = [
+          'firewood-notepad-tabLabel',
+          tab.pinned ? 'isPinned' : '',
+          draggingTabId === tab.id ? 'isDragging' : '',
+          dropClass,
+        ]
+          .filter(Boolean)
+          .join(' ');
+
+        return {
+          key: tab.id,
+          label: (
+            <Dropdown
+              trigger={['contextMenu']}
+              menu={{
+                items: [
+                  { key: 'pin', label: tab.pinned ? t('notepad.unpinTab') : t('notepad.pinTab') },
+                  { key: 'rename', label: t('action.rename') },
+                ],
+                onClick: ({ key }) => {
+                  if (key === 'pin') {
+                    handleToggleTabPin(tab);
+                    return;
+                  }
+                  openRenameDialog(tab);
+                },
               }}
             >
-              {tab.name}
-            </span>
-          </Dropdown>
-        ),
-        closable: true,
-        children: null,
-      })),
-    [form, t, tabs],
+              <span
+                className={labelClassName}
+                draggable
+                onDragStart={(event) => handleTabDragStart(tab, event)}
+                onDragOver={(event) => handleTabDragOver(tab, event)}
+                onDragLeave={() => setDropTarget((current) => (current?.id === tab.id ? null : current))}
+                onDrop={(event) => handleTabDrop(tab, event)}
+                onDragEnd={handleTabDragEnd}
+                onDoubleClick={() => openRenameDialog(tab)}
+              >
+                {tab.name}
+              </span>
+            </Dropdown>
+          ),
+          closable: !tab.pinned,
+          children: null,
+        };
+      }),
+    [
+      draggingTabId,
+      dropTarget,
+      handleTabDragEnd,
+      handleTabDragOver,
+      handleTabDragStart,
+      handleTabDrop,
+      handleToggleTabPin,
+      openRenameDialog,
+      t,
+      tabs,
+    ],
   );
 
   const handleSubmit = useCallback(async () => {
@@ -557,7 +652,7 @@ export default function Notepad() {
     (targetKey: string) => {
       flushPersist();
       const currentIndex = tabs.findIndex((tab) => tab.id === targetKey);
-      if (currentIndex < 0) {
+      if (currentIndex < 0 || tabs[currentIndex].pinned) {
         return;
       }
 
@@ -591,6 +686,9 @@ export default function Notepad() {
 
     if (typeof targetKey === 'string') {
       const tab = tabs.find((item) => item.id === targetKey);
+      if (tab?.pinned) {
+        return;
+      }
       Modal.confirm({
         title: t('notepad.deleteTab'),
         content: t('notepad.confirmDelete', {

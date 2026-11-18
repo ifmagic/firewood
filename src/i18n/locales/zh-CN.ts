@@ -293,6 +293,8 @@ const zhCN = {
     maxTabs: '最多只能创建 {{count}} 个标签页',
     tabName: '标签名称',
     enterName: '请输入标签名称',
+    pinTab: '固定标签页',
+    unpinTab: '取消固定',
     formatJson: '格式化 JSON',
     chars: '字符',
     selected: '选中',

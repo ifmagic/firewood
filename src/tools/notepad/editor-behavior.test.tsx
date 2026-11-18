@@ -435,4 +435,124 @@ describe('Notepad editor (JSON highlighting / folding regression tests)', () => 
       expect(panelInput()!.value).toBe('needle');
     });
   });
+
+  describe('pinned tabs and drag ordering', () => {
+    function seed(tabs: Array<{ id: string; name: string; pinned?: boolean }>) {
+      localStorage.setItem('tool:notepad:tabs', JSON.stringify(tabs));
+      localStorage.setItem('tool:notepad:active', JSON.stringify(tabs[0]?.id ?? ''));
+    }
+
+    function tabElement(name: string) {
+      return Array.from(document.querySelectorAll<HTMLElement>('.ant-tabs-tab')).find((el) =>
+        el.textContent?.includes(name),
+      )!;
+    }
+
+    function tabLabel(name: string) {
+      return Array.from(document.querySelectorAll<HTMLElement>('.firewood-notepad-tabLabel')).find((el) =>
+        el.textContent?.includes(name),
+      )!;
+    }
+
+    function tabNames() {
+      return Array.from(document.querySelectorAll<HTMLElement>('.firewood-notepad-tabLabel')).map(
+        (el) => el.textContent ?? '',
+      );
+    }
+
+    function dragEvent(type: string, clientX = 0) {
+      const event = new Event(type, { bubbles: true, cancelable: true }) as Event & {
+        dataTransfer: { effectAllowed: string; dropEffect: string; setData: () => void };
+        clientX: number;
+      };
+      event.dataTransfer = { effectAllowed: '', dropEffect: '', setData: () => {} };
+      event.clientX = clientX;
+      return event;
+    }
+
+    function placeAt(element: HTMLElement, left: number, width: number) {
+      element.getBoundingClientRect = () => new DOMRect(left, 0, width, 20);
+    }
+
+    it('renders pinned tabs without a close button', async () => {
+      seed([
+        { id: 'p', name: 'Pinned.txt', pinned: true },
+        { id: 'u', name: 'Normal.txt' },
+      ]);
+      await mount();
+      expect(tabElement('Pinned.txt').querySelector('.ant-tabs-tab-remove')).toBeNull();
+      expect(tabElement('Normal.txt').querySelector('.ant-tabs-tab-remove')).toBeTruthy();
+    });
+
+    it('drag and drop reorders the tab strip', async () => {
+      seed([
+        { id: 'a', name: 'Alpha' },
+        { id: 'b', name: 'Beta' },
+        { id: 'c', name: 'Gamma' },
+      ]);
+      await mount();
+      expect(tabNames()).toEqual(['Alpha', 'Beta', 'Gamma']);
+
+      const source = tabLabel('Alpha');
+      const target = tabLabel('Gamma');
+      act(() => {
+        source.dispatchEvent(dragEvent('dragstart'));
+        target.dispatchEvent(dragEvent('dragover'));
+        target.dispatchEvent(dragEvent('drop'));
+        source.dispatchEvent(dragEvent('dragend'));
+      });
+
+      expect(tabNames()).toEqual(['Beta', 'Gamma', 'Alpha']);
+    });
+
+    it('drops before the target when released on its left half', async () => {
+      seed([
+        { id: 'a', name: 'Alpha' },
+        { id: 'b', name: 'Beta' },
+        { id: 'c', name: 'Gamma' },
+      ]);
+      await mount();
+
+      const source = tabLabel('Alpha');
+      const target = tabLabel('Gamma');
+      placeAt(target, 100, 100);
+      act(() => {
+        source.dispatchEvent(dragEvent('dragstart'));
+        target.dispatchEvent(dragEvent('dragover', 110));
+        target.dispatchEvent(dragEvent('drop', 110));
+        source.dispatchEvent(dragEvent('dragend'));
+      });
+
+      expect(tabNames()).toEqual(['Beta', 'Alpha', 'Gamma']);
+    });
+
+    it('marks the drop side on the target label', async () => {
+      seed([
+        { id: 'a', name: 'Alpha' },
+        { id: 'b', name: 'Beta' },
+        { id: 'c', name: 'Gamma' },
+      ]);
+      await mount();
+
+      const source = tabLabel('Alpha');
+      const target = tabLabel('Gamma');
+      placeAt(target, 100, 100);
+      act(() => {
+        source.dispatchEvent(dragEvent('dragstart'));
+        target.dispatchEvent(dragEvent('dragover', 110));
+      });
+      expect(target.classList.contains('isDropBefore')).toBe(true);
+      expect(target.classList.contains('isDropAfter')).toBe(false);
+
+      act(() => {
+        target.dispatchEvent(dragEvent('dragover', 190));
+      });
+      expect(target.classList.contains('isDropAfter')).toBe(true);
+      expect(target.classList.contains('isDropBefore')).toBe(false);
+
+      act(() => {
+        source.dispatchEvent(dragEvent('dragend'));
+      });
+    });
+  });
 });
