@@ -1,0 +1,57 @@
+src/i18n/locales/zh-CN.ts
+  s_46b4a2dbf0278e::t_feeee7e0c7ccc6 296-297
+src/tools/notepad/notepad.test.ts
+  s_46b4a2dbf0278e::t_e5c7ea23869677 2
+  s_46b4a2dbf0278e::t_0491e51dbeca09 37-109
+src/tools/notepad/index.tsx
+  s_46b4a2dbf0278e::t_da918bdd662393 28
+  s_46b4a2dbf0278e::t_0b54ce30457724 533-534
+  s_46b4a2dbf0278e::t_c0817331ee2bfc 602
+  s_46b4a2dbf0278e::t_d56791d40ceeb8 78-82
+  s_46b4a2dbf0278e::t_fa49729d9f2f6e 495-524,526-532,535-537,539-545,547-548,551,554-557,559-579,582-586,588-601,603-611
+  s_46b4a2dbf0278e::t_ac05a73bf593fa 134-135
+  s_46b4a2dbf0278e::t_b6b5b5eb653bef 136
+  s_46b4a2dbf0278e::t_d8eef1de7bb1d6 689-691
+  s_46b4a2dbf0278e::t_8edcc8bd429bb3 525,538,546
+  s_46b4a2dbf0278e::t_0974209eec87b6 655
+  s_46b4a2dbf0278e::t_b6a667551e925c 552-553
+  s_46b4a2dbf0278e::t_a2b0fa97abda92 558
+  s_46b4a2dbf0278e::t_afc731a165672a 587
+src/i18n/locales/en.ts
+  s_46b4a2dbf0278e::t_feeee7e0c7ccc6 296-297
+src/tools/notepad/editor-behavior.test.tsx
+  s_e1f1c62036910e::t_c18b5fe21a50a2 477
+  s_46b4a2dbf0278e::t_c8afa0bc9c97cb 438-462,464-468,470,475-476,478-506,557
+  s_46b4a2dbf0278e::t_588453ff213a75 463,469,471-474
+  s_46b4a2dbf0278e::t_9780632acbab2a 507-556
+src/tools/notepad/notepad.css
+  s_46b4a2dbf0278e::t_f09965f94a028c 118-121,126,128-132
+  s_46b4a2dbf0278e::t_e55626fae3ff95 110-117,122-125,127,133-135
+src/tools/notepad/helpers.ts
+  s_46b4a2dbf0278e::t_5ade98d1569824 20-87,89-96
+  s_46b4a2dbf0278e::t_68c0ba8fc6ba95 88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "79368da7a18db6fa77e2a603cf20e68086871780",
+  "prompts": {},
+  "sessions": {
+    "s_46b4a2dbf0278e": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_e1784c37fffe6ZDogysTE8sG2n",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    },
+    "s_e1f1c62036910e": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_e1668f5e1ffelFeMyxLkAcy5i8",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    }
+  }
+}
