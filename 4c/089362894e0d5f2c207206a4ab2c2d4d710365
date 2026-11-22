@@ -1,0 +1,72 @@
+DESIGN.md
+  s_ea45272c0ffafe::t_fb9f62b56212c9 21
+src/tools/notepad/markdown-preview.test.tsx
+  s_ea45272c0ffafe::t_9757d9d3c562ba 14-21
+  s_ea45272c0ffafe::t_ed84364f87906f 366-371
+  s_ea45272c0ffafe::t_9edc58eb522c19 195-272
+  s_ea45272c0ffafe::t_bf038c61c63177 110
+  s_ea45272c0ffafe::t_fe2899acd62a6c 68
+  s_ea45272c0ffafe::t_87dda9be215705 1-11,13,22-67,69-109,111-182,339-365,372-374
+  s_ea45272c0ffafe::t_aa5488f6c0c363 12
+  s_ea45272c0ffafe::t_0b3d360a072b54 183-194,273-338
+AGENTS.md
+  s_ea45272c0ffafe::t_0844f798d3a3f4 35
+  s_ea45272c0ffafe::t_964abcd98978ad 36
+src/i18n/locales/en.ts
+  s_ea45272c0ffafe::t_4c190d262dc650 318-320
+  s_ea45272c0ffafe::t_b6d144fcdf5d11 314-317
+src/tools/notepad/index.tsx
+  s_ea45272c0ffafe::t_c855801e5159c4 248,251-253
+  s_ea45272c0ffafe::t_a7754391cec457 870-871,873-877,879-883
+  s_ea45272c0ffafe::t_ecaca0d66e1fbe 1-2
+  s_ea45272c0ffafe::t_8fa032001af8e4 689-691,695
+  s_ea45272c0ffafe::t_7966bff0f59a9f 127-131
+  s_ea45272c0ffafe::t_673e4adbcbe69d 821-844
+  s_ea45272c0ffafe::t_64603ce48ea392 25-28
+  s_ea45272c0ffafe::t_c6c38ad3f27d60 249-250,254-263
+  s_ea45272c0ffafe::t_ba6d11e979b5ac 692-694
+src/tools/notepad/MarkdownPreview.tsx
+  s_ea45272c0ffafe::t_3cb3ee7988f106 36-37
+  s_ea45272c0ffafe::t_fc19dbed9633fb 48-63,69-110
+  s_ea45272c0ffafe::t_3a6aea58a97fc5 4-6,9-22,40-47,111-119,127-136,138-160,177-184
+  s_ea45272c0ffafe::t_f48ab215ecd378 1-3
+  s_ea45272c0ffafe::t_8af8ae6f85e6eb 64-68
+  s_ea45272c0ffafe::t_b7cbeb875ee74e 120-126
+  s_ea45272c0ffafe::t_63d2c1488b9d75 137
+  s_ea45272c0ffafe::t_549a11d97b80f1 161-176
+  s_ea45272c0ffafe::t_53e12a5e1875a7 7-8,23-35,38-39
+CHANGELOG.md
+  s_ea45272c0ffafe::t_a90729afe47c72 10
+package.json
+  s_ea45272c0ffafe::t_f26016aefcfeb6 57
+  s_ea45272c0ffafe::t_5352ad2f7520fc 55-56
+src/tools/notepad/notepad.css
+  s_ea45272c0ffafe::t_b780aa5f93ed28 30-70
+  s_ea45272c0ffafe::t_77a395f6216efa 354-417
+  s_ea45272c0ffafe::t_fbde68f683b1b5 227-241,251,253-353,418-470
+  s_ea45272c0ffafe::t_1c40d3108e7fd0 247-250,252
+  s_ea45272c0ffafe::t_9ab684a0bec079 242-246
+src/i18n/locales/zh-CN.ts
+  s_ea45272c0ffafe::t_8403bfd8e195e4 314-317
+  s_ea45272c0ffafe::t_e537fb64031459 318-320
+src/hooks/useCodemirror.ts
+  s_ea45272c0ffafe::t_111ce750ea8fc5 86
+package-lock.json
+  s_ea45272c0ffafe::t_9bdcc42be82c95 45-47,3497-3499,3960-4032,4060-4078,4092-4108,4165-4174,4827-4836,4860-4887,4912-5014,5220-5340,5868-5870,5873,6157-6203,6237-6251,6789-6791,6876-6889,7084-7093
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4c089362894e0d5f2c207206a4ab2c2d4d710365",
+  "prompts": {},
+  "sessions": {
+    "s_ea45272c0ffafe": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_dfd541ed4ffeWbBIvFzRI6buQq",
+        "model": "GLM-5.3"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    }
+  }
+}
