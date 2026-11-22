@@ -26,10 +26,13 @@ import {
   attachClipboardKeyHandler,
   buildShellOptions,
   clearBufferedOutput,
+  getDropPlacement,
   getShellDirectory,
   getShellDisplayName,
+  reorderTerminalTabs,
   selectActiveTab,
   toShellOverride,
+  type TabDropPlacement,
 } from './helpers';
 import './terminal.css';
 import '@xterm/xterm/css/xterm.css';
@@ -618,6 +621,12 @@ export default function TerminalPage() {
   const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
   const [fontInput, setFontInput] = useState(String(fontSize));
   const [defaultShell, setDefaultShell] = useState('');
+  // Live drag-and-drop state for tab reordering. The source id also lives in a
+  // ref: dragover/drop handlers read it synchronously, and dragend can fire on
+  // an element that a reorder has already moved (or after the tab was closed).
+  const draggingTabIdRef = useRef<string | null>(null);
+  const [draggingTabId, setDraggingTabId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; placement: TabDropPlacement } | null>(null);
 
   const refreshFromStore = useCallback(() => {
     if (!mountedRef.current) return;
@@ -777,6 +786,51 @@ export default function TerminalPage() {
     },
     [refreshFromStore],
   );
+
+  const clearTabDragState = useCallback(() => {
+    draggingTabIdRef.current = null;
+    setDraggingTabId(null);
+    setDropTarget(null);
+  }, []);
+
+  const handleTabDragStart = useCallback((tabId: string, event: React.DragEvent<HTMLElement>) => {
+    draggingTabIdRef.current = tabId;
+    setDraggingTabId(tabId);
+    // setData is required for Firefox to initiate the drag at all.
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', tabId);
+  }, []);
+
+  const handleTabDragOver = useCallback((tabId: string, event: React.DragEvent<HTMLElement>) => {
+    const sourceId = draggingTabIdRef.current;
+    if (!sourceId || sourceId === tabId) return;
+    // Without preventDefault the strip would not accept the drop.
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    setDropTarget({ id: tabId, placement: getDropPlacement(event.currentTarget, event.clientX) });
+  }, []);
+
+  const handleTabDrop = useCallback(
+    (tabId: string, event: React.DragEvent<HTMLElement>) => {
+      const sourceId = draggingTabIdRef.current;
+      if (sourceId && sourceId !== tabId) {
+        event.preventDefault();
+        // The placement comes from the drop point itself, not the last
+        // dragover, so a drop after dragover is equally correct.
+        const placement = getDropPlacement(event.currentTarget, event.clientX);
+        _terminalTabs = reorderTerminalTabs(_terminalTabs, sourceId, tabId, placement);
+        refreshFromStore();
+      }
+      clearTabDragState();
+    },
+    [clearTabDragState, refreshFromStore],
+  );
+
+  const handleTabDragLeave = useCallback((tabId: string) => {
+    // dragleave also fires when the pointer crosses into a child (buttons),
+    // but the next dragover re-marks the target; only a real exit sticks.
+    setDropTarget((current) => (current?.id === tabId ? null : current));
+  }, []);
 
   const activeTabMeta = tabs.find((tab) => tab.id === activeTabId) ?? null;
   const activeTabState = getTabState(activeTabId);
@@ -1063,16 +1117,34 @@ export default function TerminalPage() {
                 const isEditing = editingTabId === tab.id;
                 const shellLabel = getShellDisplayName(tab.shellPath, defaultShell);
                 const lockedSuffix = tab.locked ? ` · ${t('terminal.locked')}` : '';
+                const isDragging = draggingTabId === tab.id;
+                const dropClass =
+                  dropTarget?.id === tab.id ? (dropTarget.placement === 'before' ? 'isDropBefore' : 'isDropAfter') : '';
 
                 return (
                   <div
                     key={tab.id}
-                    className={`firewood-terminal-tab${isActive ? ' is-active' : ''}${isEditing ? ' is-editing' : ''}${tab.locked ? ' is-locked' : ''}`}
+                    className={`firewood-terminal-tab${isActive ? ' is-active' : ''}${isEditing ? ' is-editing' : ''}${tab.locked ? ' is-locked' : ''}${isDragging ? ' isDragging' : ''}${dropClass ? ` ${dropClass}` : ''}`}
                     title={
                       isActive
                         ? `${tab.title} · ${shellLabel} · ${t('terminal.renameHint')}${lockedSuffix}`
                         : `${tab.title} · ${shellLabel}${lockedSuffix}`
                     }
+                    // Not draggable while renaming: dragging inside the input
+                    // must select text, not move the tab.
+                    draggable={!isEditing}
+                    onDragStart={(event) => {
+                      // The tab is the drag source; a descendant with its own
+                      // drag semantics (the rename input's text-selection
+                      // drag) reports itself as the target — let that proceed
+                      // untouched instead of starting a tab drag.
+                      if (event.target !== event.currentTarget) return;
+                      handleTabDragStart(tab.id, event);
+                    }}
+                    onDragEnd={clearTabDragState}
+                    onDragOver={(event) => handleTabDragOver(tab.id, event)}
+                    onDrop={(event) => handleTabDrop(tab.id, event)}
+                    onDragLeave={() => handleTabDragLeave(tab.id)}
                   >
                     {isEditing ? (
                       <div className="firewood-terminal-tabEditor">

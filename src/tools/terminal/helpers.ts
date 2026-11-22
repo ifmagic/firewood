@@ -122,3 +122,50 @@ export function buildShellOptions(
 export function toShellOverride(selectedShell: string, defaultShell: string) {
   return selectedShell === defaultShell ? null : selectedShell;
 }
+
+export type TabDropPlacement = 'before' | 'after';
+
+/**
+ * Which side of a tab a drop lands on, from the pointer position: the left
+ * half means "insert before this tab", the right half "insert after".
+ */
+export function getDropPlacement(element: HTMLElement, clientX: number): TabDropPlacement {
+  const rect = element.getBoundingClientRect();
+  return clientX < rect.left + rect.width / 2 ? 'before' : 'after';
+}
+
+/**
+ * Reorders tabs by moving `sourceId` next to `targetId`. Returns the input
+ * array (same reference) for every no-op — same id, missing id, or a move
+ * that would leave the order unchanged — so callers can skip state updates.
+ */
+export function reorderTerminalTabs<T extends { id: string }>(
+  tabs: T[],
+  sourceId: string,
+  targetId: string,
+  placement: TabDropPlacement,
+): T[] {
+  if (sourceId === targetId) {
+    return tabs;
+  }
+
+  const source = tabs.find((tab) => tab.id === sourceId);
+  const target = tabs.find((tab) => tab.id === targetId);
+  if (!source || !target) {
+    return tabs;
+  }
+
+  const next = tabs.filter((tab) => tab.id !== sourceId);
+  const targetIndex = next.findIndex((tab) => tab.id === targetId);
+  if (targetIndex < 0) {
+    return tabs;
+  }
+
+  next.splice(targetIndex + (placement === 'after' ? 1 : 0), 0, source);
+
+  if (next.every((tab, index) => tab.id === tabs[index].id)) {
+    return tabs;
+  }
+
+  return next;
+}

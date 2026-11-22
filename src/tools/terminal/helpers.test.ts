@@ -5,8 +5,10 @@ import {
   attachClipboardKeyHandler,
   buildShellOptions,
   clearBufferedOutput,
+  getDropPlacement,
   getShellDirectory,
   getShellDisplayName,
+  reorderTerminalTabs,
   selectActiveTab,
   toShellOverride,
   type BufferedOutputState,
@@ -261,5 +263,54 @@ describe('toShellOverride', () => {
 
   it('returns the selection when it differs from the default shell', () => {
     expect(toShellOverride('/bin/fish', '/bin/zsh')).toBe('/bin/fish');
+  });
+});
+
+describe('getDropPlacement', () => {
+  const element = {
+    getBoundingClientRect: () => new DOMRect(100, 0, 100, 20),
+  } as HTMLElement;
+
+  it('places before the target when the pointer is on its left half', () => {
+    expect(getDropPlacement(element, 100)).toBe('before');
+    expect(getDropPlacement(element, 149)).toBe('before');
+  });
+
+  it('places after the target when the pointer is on its right half', () => {
+    expect(getDropPlacement(element, 150)).toBe('after');
+    expect(getDropPlacement(element, 200)).toBe('after');
+  });
+});
+
+describe('reorderTerminalTabs', () => {
+  const tabs = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+
+  it('moves a tab before the target', () => {
+    expect(reorderTerminalTabs(tabs, 'a', 'c', 'before')).toEqual([{ id: 'b' }, { id: 'a' }, { id: 'c' }]);
+  });
+
+  it('moves a tab after the target', () => {
+    expect(reorderTerminalTabs(tabs, 'a', 'b', 'after')).toEqual([{ id: 'b' }, { id: 'a' }, { id: 'c' }]);
+  });
+
+  it('moves a later tab ahead of an earlier one', () => {
+    expect(reorderTerminalTabs(tabs, 'c', 'a', 'before')).toEqual([{ id: 'c' }, { id: 'a' }, { id: 'b' }]);
+  });
+
+  it('returns the same array when the move would leave the order unchanged', () => {
+    expect(reorderTerminalTabs(tabs, 'b', 'c', 'before')).toBe(tabs);
+    expect(reorderTerminalTabs(tabs, 'b', 'a', 'after')).toBe(tabs);
+  });
+
+  it('ignores self-drops and unknown ids', () => {
+    expect(reorderTerminalTabs(tabs, 'a', 'a', 'before')).toBe(tabs);
+    expect(reorderTerminalTabs(tabs, 'missing', 'a', 'before')).toBe(tabs);
+    expect(reorderTerminalTabs(tabs, 'a', 'missing', 'before')).toBe(tabs);
+  });
+
+  it('does not mutate the input array', () => {
+    const input = [{ id: 'a' }, { id: 'b' }];
+    reorderTerminalTabs(input, 'a', 'b', 'before');
+    expect(input).toEqual([{ id: 'a' }, { id: 'b' }]);
   });
 });

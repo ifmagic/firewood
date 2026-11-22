@@ -140,6 +140,8 @@ const clickAddTab = () => {
 
 const tabButtons = () => [...(container?.querySelectorAll('.firewood-terminal-tabButton') ?? [])];
 const tabCount = () => container?.querySelectorAll('.firewood-terminal-tab').length ?? 0;
+const tabEls = () => [...(container?.querySelectorAll('.firewood-terminal-tab') ?? [])] as HTMLElement[];
+const tabTitles = () => tabEls().map((el) => el.querySelector('.firewood-terminal-tabTitle')?.textContent ?? '');
 
 function mountPage() {
   act(() => {
@@ -477,6 +479,121 @@ describe('terminal lifecycle', () => {
 
     expect(tabCount()).toBe(1);
     expect(invokeMock).not.toHaveBeenCalledWith('close_pty_session', { id: 'pty-1' });
+  });
+});
+
+// Drag-and-drop tab reordering (the same HTML5 DnD contract as notepad's tab
+// strip: the whole tab is the drag source and the drop zone, and the drop
+// point picks which side of the target the tab lands on).
+describe('tab drag reordering', () => {
+  const dragEvent = (type: string, clientX = 0) => {
+    const event = new Event(type, { bubbles: true, cancelable: true }) as Event & {
+      dataTransfer: { effectAllowed: string; dropEffect: string; setData: () => void };
+      clientX: number;
+    };
+    event.dataTransfer = { effectAllowed: '', dropEffect: '', setData: () => {} };
+    event.clientX = clientX;
+    return event;
+  };
+
+  const placeAt = (element: HTMLElement, left: number, width: number) => {
+    element.getBoundingClientRect = () => new DOMRect(left, 0, width, 20);
+  };
+
+  const dragTab = (source: HTMLElement, target: HTMLElement, clientX = 0) => {
+    act(() => {
+      source.dispatchEvent(dragEvent('dragstart'));
+      target.dispatchEvent(dragEvent('dragover', clientX));
+      target.dispatchEvent(dragEvent('drop', clientX));
+      source.dispatchEvent(dragEvent('dragend'));
+    });
+  };
+
+  async function mountThreeTabs() {
+    mountPage();
+    await flush();
+    clickAddTab();
+    clickAddTab();
+    await flush();
+    expect(tabTitles()).toEqual(['Terminal 1', 'Terminal 2', 'Terminal 3']);
+  }
+
+  it('moves a dragged tab across the strip without touching the sessions', async () => {
+    await mountThreeTabs();
+    const callsBefore = invokeMock.mock.calls.length;
+
+    dragTab(tabEls()[0], tabEls()[2]);
+
+    expect(tabTitles()).toEqual(['Terminal 2', 'Terminal 3', 'Terminal 1']);
+    // Reordering is a pure store mutation: no Tauri command at all.
+    expect(invokeMock.mock.calls.length).toBe(callsBefore);
+  });
+
+  it('drops before the target when released on its left half', async () => {
+    await mountThreeTabs();
+
+    const target = tabEls()[2];
+    placeAt(target, 100, 100);
+    dragTab(tabEls()[0], target, 110);
+
+    expect(tabTitles()).toEqual(['Terminal 2', 'Terminal 1', 'Terminal 3']);
+  });
+
+  it('marks the dragged tab and the drop side while hovering', async () => {
+    await mountThreeTabs();
+
+    const source = tabEls()[0];
+    const target = tabEls()[2];
+    placeAt(target, 100, 100);
+
+    act(() => {
+      source.dispatchEvent(dragEvent('dragstart'));
+    });
+    expect(source.classList.contains('isDragging')).toBe(true);
+
+    act(() => {
+      target.dispatchEvent(dragEvent('dragover', 110));
+    });
+    expect(target.classList.contains('isDropBefore')).toBe(true);
+    expect(target.classList.contains('isDropAfter')).toBe(false);
+
+    act(() => {
+      target.dispatchEvent(dragEvent('dragover', 190));
+    });
+    expect(target.classList.contains('isDropAfter')).toBe(true);
+    expect(target.classList.contains('isDropBefore')).toBe(false);
+
+    act(() => {
+      source.dispatchEvent(dragEvent('dragend'));
+    });
+    expect(source.classList.contains('isDragging')).toBe(false);
+    expect(target.classList.contains('isDropAfter')).toBe(false);
+  });
+
+  it('ignores a drop back onto the dragged tab itself', async () => {
+    await mountThreeTabs();
+
+    const source = tabEls()[0];
+    placeAt(source, 100, 100);
+    dragTab(source, source, 150);
+
+    expect(tabTitles()).toEqual(['Terminal 1', 'Terminal 2', 'Terminal 3']);
+  });
+
+  it('keeps the active tab mounted through a reorder', async () => {
+    await mountThreeTabs();
+    // Terminal 3 is the active tab (new tabs activate).
+    const hostBefore = container?.querySelector('.firewood-terminal-container > div');
+    const terminalsBefore = terminals.length;
+
+    dragTab(tabEls()[0], tabEls()[2]);
+
+    expect(tabTitles()).toEqual(['Terminal 2', 'Terminal 3', 'Terminal 1']);
+    // The active tab is now the middle one and still owns the same host.
+    expect(tabEls()[1].classList.contains('is-active')).toBe(true);
+    expect(container?.querySelector('.firewood-terminal-container > div')).toBe(hostBefore);
+    // No Terminal was rebuilt for a mere reorder.
+    expect(terminals.length).toBe(terminalsBefore);
   });
 });
 

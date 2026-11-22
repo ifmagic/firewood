@@ -64,6 +64,20 @@
 	color: var(--fw-charcoal-ink);
 }
 
+/* Drag-and-drop reordering feedback. The dragged tab dims in place and the
+   drop target gains an ember edge on the side the tab will land on. */
+.firewood-terminal-tab.isDragging {
+	opacity: 0.4;
+}
+
+.firewood-terminal-tab.isDropBefore {
+	box-shadow: inset 2px 0 0 var(--fw-charcoal-action);
+}
+
+.firewood-terminal-tab.isDropAfter {
+	box-shadow: inset -2px 0 0 var(--fw-charcoal-action);
+}
+
 .firewood-terminal-tabButton {
 	flex: 1;
 	min-width: 0;
