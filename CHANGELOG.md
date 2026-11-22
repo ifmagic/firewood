@@ -7,6 +7,7 @@
 - Rework the interface around the Ember & Timber design system, following the system light/dark appearance without an in-app switch.
 - Redesign Numbox as an instrument-style calculator and rename it from Abacus.
 - Add a VS Code-style find/replace panel to every CodeMirror editor.
+- Add a per-tab Markdown preview toggle to Notepad (rendered view ↔ raw source), with GFM tables and task lists, GitHub-README raw HTML badges (sanitized), a full-width rendered document, and GitHub-style code blocks with language labels and a copy button.
 - Add click-to-place cursors in Notepad without interfering with Cmd/Ctrl+click URL opening.
 - Raise the Notepad tab limit from 8 to 20.
 

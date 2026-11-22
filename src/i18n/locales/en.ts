@@ -311,6 +311,13 @@ const en = {
     openFailed: 'Failed to open file: {{error}}',
     saveFailed: 'Failed to save file: {{error}}',
     openLinkFailed: 'Failed to open link: {{error}}',
+    previewMarkdown: 'Preview Markdown',
+    viewSource: 'View Source',
+    previewEmpty: 'Nothing to Preview',
+    previewEmptyHint: 'Write some Markdown in the source, then preview it here',
+    copyCode: 'Copy code',
+    codeCopied: 'Copied',
+    copyFailed: 'Copy failed',
   },
 
   // Image to PDF

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DeleteOutlined, FolderOpenOutlined, SaveOutlined } from '@ant-design/icons';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CodeOutlined, DeleteOutlined, EyeOutlined, FolderOpenOutlined, SaveOutlined } from '@ant-design/icons';
 import { Button, Dropdown, Form, Input, Modal, Space, Tabs, message } from 'antd';
 import type { InputRef, MenuProps } from 'antd';
 import { open, save } from '@tauri-apps/plugin-dialog';
@@ -21,6 +21,10 @@ import { formatJsonText } from '../../utils/jsonText';
 import { isMacPlatform } from '../../utils/platform';
 import { countCodePoints, getUrlAtColumn, moveTab, normalizeUrl, pinTab, unpinTab } from './helpers';
 import './notepad.css';
+
+// The rendered Markdown view is a lazy chunk: react-markdown + remark-gfm must stay
+// out of the notepad's initial load and only download on the first preview toggle.
+const MarkdownPreview = lazy(() => import('./MarkdownPreview'));
 
 interface NoteTab {
   id: string;
@@ -120,6 +124,11 @@ export default function Notepad() {
   const [content, setContent] = useState(() =>
     activeTabId ? (localStorage.getItem(getContentKey(activeTabId)) ?? '') : '',
   );
+  // Markdown preview is per-tab (VS Code previews one file, not the tool): each tab
+  // remembers whether it was left in preview, so a JSON tab never renders as Markdown
+  // just because another tab toggled it. Session-local by design — like IDEA editors,
+  // a fresh app starts in source view. Cleaned up on tab delete (ids are never reused).
+  const [previewTabIds, setPreviewTabIds] = useState<Record<string, boolean>>({});
 
   const activeTabIdRef = useRef(activeTabId);
   const persistTimerRef = useRef<number | null>(null);
@@ -235,6 +244,22 @@ export default function Notepad() {
     onReady: handleEditorReady,
     searchSessionKey,
   });
+
+  const previewActive = Boolean(activeTabId && previewTabIds[activeTabId]);
+
+  const handleTogglePreview = useCallback(() => {
+    if (!activeTabId) return;
+    setPreviewTabIds((current) => ({ ...current, [activeTabId]: !current[activeTabId] }));
+  }, [activeTabId]);
+
+  // Returning to the editor from the preview (toggle back, or switching to a raw tab):
+  // the host sat at display:none, so CM's cached geometry is stale. A measure request
+  // repaints the viewport on the next frame (safe to call any time, no-op while hidden).
+  useEffect(() => {
+    if (!previewActive) {
+      viewRef.current?.requestMeasure();
+    }
+  }, [previewActive, viewRef]);
 
   const updateStats = useCallback(() => {
     const view = viewRef.current;
@@ -661,6 +686,13 @@ export default function Notepad() {
       localStorage.removeItem(getContentKey(targetKey));
       // The deleted tab's find-panel session dies with it (ids are never reused).
       clearFileSearchSession(getSearchSessionKey(targetKey));
+      // ...and so does its per-tab preview flag (no stale preview states to leak).
+      setPreviewTabIds((current) => {
+        if (!(targetKey in current)) return current;
+        const next = { ...current };
+        delete next[targetKey];
+        return next;
+      });
 
       if (activeTabId === targetKey) {
         const fallback = nextTabs[currentIndex] ?? nextTabs[currentIndex - 1];
@@ -786,17 +818,30 @@ export default function Notepad() {
               {t('notepad.saveAs')}
             </Button>
           </Space>
-          {/* Shared danger icon button (same look as json-formatter / text-diff). */}
-          <Button
-            type="text"
-            danger
-            className="fw-tool-iconDangerButton"
-            icon={<DeleteOutlined />}
-            title={t('action.clear')}
-            aria-label={t('action.clear')}
-            onClick={handleClear}
-            disabled={!activeTabId}
-          />
+          {/* Right cluster: Markdown preview toggle (VS Code-style render/source switch), then
+              the shared danger clear button (same look as json-formatter / text-diff). */}
+          <div className="firewood-notepad-toolbarTrailing">
+            <Button
+              type="text"
+              className={`firewood-notepad-previewButton${previewActive ? ' isActive' : ''}`}
+              icon={previewActive ? <CodeOutlined /> : <EyeOutlined />}
+              title={previewActive ? t('notepad.viewSource') : t('notepad.previewMarkdown')}
+              aria-label={previewActive ? t('notepad.viewSource') : t('notepad.previewMarkdown')}
+              aria-pressed={previewActive}
+              onClick={handleTogglePreview}
+              disabled={!activeTabId}
+            />
+            <Button
+              type="text"
+              danger
+              className="fw-tool-iconDangerButton"
+              icon={<DeleteOutlined />}
+              title={t('action.clear')}
+              aria-label={t('action.clear')}
+              onClick={handleClear}
+              disabled={!activeTabId}
+            />
+          </div>
         </div>
 
         <Tabs
@@ -822,10 +867,20 @@ export default function Notepad() {
             {/*
               The host div must stay mounted for the whole Notepad lifetime: the EditorView
               created by useCodemirror is parented to this node once, so hiding it (instead
-              of unmounting) keeps the view valid when all tabs are removed.
+              of unmounting) keeps the view valid when all tabs are removed — and while the
+              Markdown preview is on for this tab.
             */}
-            <div ref={hostRef} className="fw-cm-host" style={activeTabId ? undefined : { display: 'none' }} />
+            <div
+              ref={hostRef}
+              className="fw-cm-host"
+              style={activeTabId && !previewActive ? undefined : { display: 'none' }}
+            />
           </EditorContextMenu>
+          {previewActive && activeTabId && (
+            <Suspense fallback={null}>
+              <MarkdownPreview content={content} fontSize={fontSize} />
+            </Suspense>
+          )}
           {!activeTabId && <EmptyState title={t('notepad.newTab')} hint={t('notepad.newTabHint')} />}
         </div>
         <StatusBar

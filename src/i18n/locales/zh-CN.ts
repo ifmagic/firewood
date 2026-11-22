@@ -311,6 +311,13 @@ const zhCN = {
     openFailed: '打开文件失败：{{error}}',
     saveFailed: '保存文件失败：{{error}}',
     openLinkFailed: '打开链接失败：{{error}}',
+    previewMarkdown: '预览 Markdown',
+    viewSource: '查看源文本',
+    previewEmpty: '暂无可预览内容',
+    previewEmptyHint: '在源文本中写入 Markdown 内容后即可预览',
+    copyCode: '复制代码',
+    codeCopied: '已复制',
+    copyFailed: '复制失败',
   },
 
   // Image to PDF

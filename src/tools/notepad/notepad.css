@@ -27,6 +27,47 @@
 	gap: 6px !important;
 }
 
+.firewood-notepad-toolbarTrailing {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* Markdown preview toggle: same 32px icon-button silhouette as the shared danger
+   button next to it. The icon names the action (Eye → preview, Code → source); the
+   pressed state shows the tab is being viewed rendered. */
+.firewood-notepad-previewButton.ant-btn {
+	border: none;
+	box-shadow: none;
+	width: 32px;
+	min-width: 32px;
+	height: 32px;
+	padding: 0;
+	border-radius: var(--fw-radius-md);
+	color: var(--fw-text-tertiary);
+}
+
+.firewood-notepad-previewButton.ant-btn .anticon {
+	font-size: 14px;
+}
+
+.firewood-notepad-previewButton.ant-btn:disabled {
+	opacity: 0.6;
+}
+
+.firewood-notepad-previewButton.ant-btn:hover:not(.isActive):not(:disabled),
+.firewood-notepad-previewButton.ant-btn:focus-visible:not(.isActive):not(:disabled) {
+	background: var(--fw-hover-light) !important;
+	color: var(--fw-accent) !important;
+}
+
+.firewood-notepad-previewButton.ant-btn.isActive,
+.firewood-notepad-previewButton.ant-btn.isActive:hover,
+.firewood-notepad-previewButton.ant-btn.isActive:focus-visible {
+	background: var(--fw-accent-soft) !important;
+	color: var(--fw-accent-ink) !important;
+}
+
 .firewood-notepad-ghostButton.ant-btn {
 	border: none;
 	box-shadow: none;
@@ -181,6 +222,250 @@
 .firewood-notepad-stageEmpty {
 	display: grid;
 	place-items: center;
+}
+
+/* ---- Markdown preview (rendered view of a tab) ----
+   The preview is content, not an instrument: it stays on the paper editor surface
+   and the warm ink tokens (never the charcoal workbench scale). Font family comes
+   from :root; the base size follows the shared editor font size, and headings are
+   em-relative so the whole document scales with it. */
+
+.firewood-notepad-preview {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	background: var(--fw-editor-bg);
+	color: var(--fw-text-body);
+	line-height: 1.65;
+}
+
+.firewood-notepad-previewEmpty {
+	display: grid;
+	place-items: center;
+}
+
+/* Full-bleed document width (VS Code preview parity): the rendered body spans the pane
+   with generous side padding, no max-width cap. Oversized content self-caps (img
+   max-width: 100%, table overflow-x: auto), so only prose lines run long on
+   ultra-wide panes — the deliberate trade for a true widescreen reading mode. */
+.firewood-notepad-previewBody {
+	padding: 24px 40px 48px;
+}
+
+.firewood-notepad-previewBody > :first-child {
+	margin-top: 0;
+}
+
+.firewood-notepad-previewBody h1,
+.firewood-notepad-previewBody h2,
+.firewood-notepad-previewBody h3,
+.firewood-notepad-previewBody h4,
+.firewood-notepad-previewBody h5,
+.firewood-notepad-previewBody h6 {
+	color: var(--fw-text-strong);
+	font-weight: 600;
+	line-height: 1.3;
+	margin: 1.2em 0 0.6em;
+}
+
+.firewood-notepad-previewBody h1 {
+	font-size: 1.55em;
+	padding-bottom: 0.3em;
+	border-bottom: 1px solid var(--fw-divider);
+}
+
+.firewood-notepad-previewBody h2 {
+	font-size: 1.3em;
+	padding-bottom: 0.25em;
+	border-bottom: 1px solid var(--fw-divider);
+}
+
+.firewood-notepad-previewBody h3 {
+	font-size: 1.15em;
+}
+
+.firewood-notepad-previewBody h4 {
+	font-size: 1em;
+}
+
+.firewood-notepad-previewBody h5 {
+	font-size: 0.92em;
+}
+
+.firewood-notepad-previewBody h6 {
+	font-size: 0.85em;
+	color: var(--fw-text-tertiary);
+}
+
+.firewood-notepad-previewBody p {
+	margin: 0 0 0.75em;
+}
+
+.firewood-notepad-previewBody ul,
+.firewood-notepad-previewBody ol {
+	padding-left: 1.6em;
+	margin: 0 0 0.75em;
+}
+
+.firewood-notepad-previewBody li {
+	margin: 0.2em 0;
+}
+
+.firewood-notepad-previewBody ul.contains-task-list {
+	padding-left: 0.2em;
+}
+
+.firewood-notepad-previewBody ul.contains-task-list li {
+	list-style: none;
+}
+
+.firewood-notepad-previewBody blockquote {
+	margin: 0 0 0.9em;
+	padding: 0.1em 0 0.1em 1em;
+	border-left: 3px solid var(--fw-accent-soft-hover);
+	color: var(--fw-text-body);
+}
+
+.firewood-notepad-previewBody code {
+	font-family: var(--fw-md-code-font, monospace);
+	font-size: 0.88em;
+	background: var(--fw-panel-muted);
+	border: 1px solid var(--fw-divider);
+	border-radius: var(--fw-radius-sm);
+	padding: 0.1em 0.35em;
+}
+
+.firewood-notepad-previewBody pre {
+	margin: 0 0 0.9em;
+	padding: 12px 16px;
+	background: var(--fw-panel-subtle);
+	border: 1px solid var(--fw-divider);
+	border-radius: var(--fw-radius-md);
+	overflow-x: auto;
+	line-height: 1.5;
+}
+
+.firewood-notepad-previewBody pre code {
+	background: none;
+	border: none;
+	padding: 0;
+}
+
+/* ---- code blocks, GitHub-style ----
+   Every block pre is wrapped by the pre component override (header + copy button).
+   The wrapper owns the border/surface; the inner pre keeps its padding/scroll. */
+
+.firewood-notepad-codeBlock {
+	margin: 0 0 0.9em;
+	border: 1px solid var(--fw-divider);
+	border-radius: var(--fw-radius-md);
+	background: var(--fw-panel-subtle);
+	overflow: hidden;
+}
+
+.firewood-notepad-codeBlock pre {
+	margin: 0;
+	border: none;
+	border-radius: 0;
+	background: transparent;
+}
+
+.firewood-notepad-codeHead {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 3px 6px 3px 12px;
+	background: var(--fw-panel-muted);
+	border-bottom: 1px solid var(--fw-divider);
+}
+
+.firewood-notepad-codeLang {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--fw-text-tertiary);
+	user-select: none;
+}
+
+.firewood-notepad-codeCopyButton.ant-btn {
+	border: none;
+	box-shadow: none;
+	width: 28px;
+	min-width: 28px;
+	height: 28px;
+	padding: 0;
+	margin-left: auto;
+	border-radius: var(--fw-radius-sm);
+	color: var(--fw-text-tertiary);
+}
+
+.firewood-notepad-codeCopyButton.ant-btn .anticon {
+	font-size: 14px;
+}
+
+.firewood-notepad-codeCopyButton.ant-btn:hover,
+.firewood-notepad-codeCopyButton.ant-btn:focus-visible {
+	background: var(--fw-hover-light) !important;
+	color: var(--fw-accent) !important;
+}
+
+.firewood-notepad-codeCopyButton.ant-btn.isCopied,
+.firewood-notepad-codeCopyButton.ant-btn.isCopied:hover,
+.firewood-notepad-codeCopyButton.ant-btn.isCopied:focus-visible {
+	background: transparent !important;
+	color: var(--fw-success-ink) !important;
+}
+
+.firewood-notepad-previewBody table {
+	display: block;
+	max-width: 100%;
+	overflow-x: auto;
+	border-collapse: collapse;
+	margin: 0 0 1em;
+}
+
+.firewood-notepad-previewBody th,
+.firewood-notepad-previewBody td {
+	border: 1px solid var(--fw-divider);
+	padding: 6px 12px;
+	text-align: left;
+}
+
+.firewood-notepad-previewBody th {
+	background: var(--fw-panel-muted);
+	color: var(--fw-text-strong);
+	font-weight: 600;
+	font-size: 0.92em;
+}
+
+.firewood-notepad-previewBody a {
+	color: var(--fw-accent-ink);
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, var(--fw-accent) 45%, transparent);
+	text-underline-offset: 2px;
+}
+
+.firewood-notepad-previewBody a:hover {
+	text-decoration-color: var(--fw-accent);
+}
+
+.firewood-notepad-previewBody hr {
+	border: none;
+	border-top: 1px solid var(--fw-divider);
+	margin: 1.5em 0;
+}
+
+.firewood-notepad-previewBody img {
+	max-width: 100%;
+	border-radius: var(--fw-radius-sm);
+}
+
+.firewood-notepad-previewBody del {
+	color: var(--fw-text-tertiary);
+}
+
+.firewood-notepad-previewBody input[type='checkbox'] {
+	accent-color: var(--fw-accent);
+	margin-right: 6px;
 }
 
 .firewood-notepad-statusMeta {

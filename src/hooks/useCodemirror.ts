@@ -83,7 +83,7 @@ const CODE_FONT_FAMILY = "'JetBrains Mono', 'Fira Code', 'SFMono-Regular', ui-mo
 const TAURI_MAC_CODE_FONT_FAMILY =
   "'JetBrains Mono', 'Fira Code', 'SFMono-Regular', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', ui-monospace, monospace";
 
-const CODE_FONT = IS_TAURI_MAC ? TAURI_MAC_CODE_FONT_FAMILY : CODE_FONT_FAMILY;
+export const CODE_FONT = IS_TAURI_MAC ? TAURI_MAC_CODE_FONT_FAMILY : CODE_FONT_FAMILY;
 
 // The code variant runs without drawSelection() (see the mount effect), so its caret and its
 // primary selection come from the browser: caretColor below and the native ::selection. The
