@@ -1,0 +1,35 @@
+src/tools/terminal/terminal.css
+  s_fdfdf8f6eea4c6::t_1e31e4a719d867 67-80
+src/tools/terminal/helpers.ts
+  s_fdfdf8f6eea4c6::t_9d0c71714835cc 125-171
+src/tools/terminal/index.tsx
+  s_fdfdf8f6eea4c6::t_c2f4355791e18d 29,32,35
+  s_fdfdf8f6eea4c6::t_7ae924e3cc0b16 1133-1135
+  s_fdfdf8f6eea4c6::t_85c0bbe1554069 624-629
+  s_fdfdf8f6eea4c6::t_9fe02477d07aaa 1120-1122,1127,1136-1147
+  s_fdfdf8f6eea4c6::t_249b8ce2f1eecd 790-834
+src/tools/terminal/terminal.test.tsx
+  s_fdfdf8f6eea4c6::t_926724b85a08f5 587,594,596
+  s_fdfdf8f6eea4c6::t_92de70fc34ad1c 523,528-529
+  s_fdfdf8f6eea4c6::t_4112b1711647a2 143-144
+  s_fdfdf8f6eea4c6::t_258a188354eed3 485-522,524-527,530-586,588-593,595,597-599
+src/tools/terminal/helpers.test.ts
+  s_fdfdf8f6eea4c6::t_cacf900bdf1d8a 8,11
+  s_fdfdf8f6eea4c6::t_3b07fbdc16ce8c 268-316
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f99c46ef10373a42769b5440366a88e4bac49b75",
+  "prompts": {},
+  "sessions": {
+    "s_fdfdf8f6eea4c6": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_e073adb5cffeWB0SQGINqUNA3t",
+        "model": "GLM-5.3"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    }
+  }
+}
