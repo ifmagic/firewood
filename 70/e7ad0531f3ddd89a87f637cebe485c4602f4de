@@ -1,0 +1,67 @@
+src/i18n/locales/zh-CN.ts
+  s_3fe6d5fddfa2e7::t_9f2c5157a8b125 306-310
+src/i18n/locales/en.ts
+  s_3fe6d5fddfa2e7::t_b67ab96d12933e 306-310
+AGENTS.md
+  s_3fe6d5fddfa2e7::t_035d0f46ed91d2 45-54
+src/tools/notepad/notepad.css
+  s_3fe6d5fddfa2e7::t_4a28755161f692 159-167
+  s_3fe6d5fddfa2e7::t_25c52719169b03 509-520
+src/tools/notepad/helpers.ts
+  s_3fe6d5fddfa2e7::t_a3566cc199fd5c 36-40,63-65
+  s_3fe6d5fddfa2e7::t_c052f09e6cb1e1 155-182
+  s_3fe6d5fddfa2e7::t_a78b43e3d8094e 25-35,41-62,66-70,72-73,183
+  s_3fe6d5fddfa2e7::t_bf97d84721574c 71
+src/tools/notepad/notepad.test.ts
+  s_3fe6d5fddfa2e7::t_2097e7a37ec2cc 60-63
+  s_3fe6d5fddfa2e7::t_4aca97c5d351e9 188-224
+  s_3fe6d5fddfa2e7::t_50480ef15d2b8f 2-11
+  s_3fe6d5fddfa2e7::t_2d5cd33c80cfa1 17
+  s_3fe6d5fddfa2e7::t_bf8858471956aa 13,15-16,18,21-55,57,70-71
+  s_3fe6d5fddfa2e7::t_97932b1e73dc01 14,19-20
+  s_3fe6d5fddfa2e7::t_32cab5a876c640 56,58-59,64-69
+  s_3fe6d5fddfa2e7::t_eba24aab71c0b2 12
+src/tools/notepad/index.tsx
+  s_3fe6d5fddfa2e7::t_873e094dfe55e2 60
+  s_3fe6d5fddfa2e7::t_c2a3f872673c2a 405-406,415-417,420,423-468
+  s_3fe6d5fddfa2e7::t_28b4c7506d79dc 46-51
+  s_3fe6d5fddfa2e7::t_10bb9c6d7471b8 470-471,473-532
+  s_3fe6d5fddfa2e7::t_79daea50da926f 680-683
+  s_3fe6d5fddfa2e7::t_a700f2a3797f0c 148-150
+  s_3fe6d5fddfa2e7::t_cbf9a13e21999f 706,715
+  s_3fe6d5fddfa2e7::t_287e9f6ff7e5fe 991-1035
+  s_3fe6d5fddfa2e7::t_6e1aa3808c853f 22-31
+  s_3fe6d5fddfa2e7::t_984836bec85b59 347-359
+  s_3fe6d5fddfa2e7::t_62d65cd8a369ce 153-155
+  s_3fe6d5fddfa2e7::t_4e66c4f61bd81f 82
+  s_fbefe5a3b3cad3::t_92a5ce8d6e4f0e 469,990
+src/tools/notepad/open-file.test.tsx
+  s_3fe6d5fddfa2e7::t_c52018676eceda 8
+  s_3fe6d5fddfa2e7::t_b508abf15d9555 1-7,9-98,108-120,123-139,141-142
+  s_3fe6d5fddfa2e7::t_8bc75117e1d1d0 99-107
+  s_3fe6d5fddfa2e7::t_72bc4e5083d59f 121-122,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "70e7ad0531f3ddd89a87f637cebe485c4602f4de",
+  "prompts": {},
+  "sessions": {
+    "s_3fe6d5fddfa2e7": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_dea347420ffeMyz3Cxw8rhwFEa",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    },
+    "s_fbefe5a3b3cad3": {
+      "agent_id": {
+        "tool": "cowizard",
+        "id": "7025493f-eccc-4244-a8df-4e4f8af957e1",
+        "model": "DeepSeek-V41-Flash-1017"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    }
+  }
+}
