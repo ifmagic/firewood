@@ -477,6 +477,73 @@
 	margin-right: 6px;
 }
 
+/* ---- HTML page preview ----
+   The document renders in a sandboxed iframe (no scripts, no same-origin, no
+   popups), so an opened .html file can never reach the app's DOM or storage.
+   Keep it full-bleed; the authored page owns its own surface and layout. */
+
+.firewood-notepad-htmlPreview {
+	padding: 0;
+}
+
+.firewood-notepad-htmlFrame {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: none;
+	background: #fff;
+}
+
+/* ---- JSON preview ----
+   Pretty-printed, read-only and line-numbered. Tokens reuse the shared editor
+   syntax palette so JSON reads like it does in the code editor. */
+
+.firewood-notepad-jsonPreview {
+	padding: 16px 20px 40px;
+}
+
+.firewood-notepad-jsonCode {
+	font-family: var(--fw-md-code-font, monospace);
+	font-size: 0.92em;
+	line-height: 1.55;
+	overflow-x: auto;
+	color: var(--fw-text-body);
+}
+
+.firewood-notepad-jsonLine {
+	display: flex;
+}
+
+.firewood-notepad-jsonLineNo {
+	flex: none;
+	width: 3em;
+	padding-right: 1em;
+	text-align: right;
+	color: var(--fw-text-tertiary);
+	user-select: none;
+}
+
+.firewood-notepad-jsonLineText {
+	flex: 1;
+	white-space: pre;
+}
+
+.firewood-notepad-jsonKey {
+	color: var(--fw-syntax-keyword);
+}
+
+.firewood-notepad-jsonString {
+	color: var(--fw-syntax-string);
+}
+
+.firewood-notepad-jsonNumber {
+	color: var(--fw-syntax-number);
+}
+
+.firewood-notepad-jsonLiteral {
+	color: var(--fw-syntax-type);
+}
+
 .firewood-notepad-statusMeta {
 	display: flex;
 	align-items: center;

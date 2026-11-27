@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   countCodePoints,
+  detectPreviewKind,
   getTabPathLabel,
   getUrlAtColumn,
   moveTab,
@@ -220,5 +221,32 @@ describe('pruneOrphanedKeys', () => {
 
     expect(pruneOrphanedKeys(localStorage, PREFIX, [])).toEqual([`${PREFIX}a`, `${PREFIX}b`]);
     expect(localStorage.length).toBe(0);
+  });
+});
+
+describe('detectPreviewKind', () => {
+  it('lets the file extension win', () => {
+    expect(detectPreviewKind('README.md', '<h1>raw html in a readme</h1>')).toBe('markdown');
+    expect(detectPreviewKind('page.html', '# not markdown')).toBe('html');
+    expect(detectPreviewKind('data.json', '{"a":1}')).toBe('json');
+    expect(detectPreviewKind('C:\\work\\PAGE.HTML', '')).toBe('html');
+  });
+
+  it('sniffs extensionless content', () => {
+    expect(detectPreviewKind('Note', '<!doctype html><html></html>')).toBe('html');
+    expect(detectPreviewKind('Note', '<div class="x">hi</div>')).toBe('html');
+    expect(detectPreviewKind('Note', '{\n  "a": 1\n}')).toBe('json');
+    expect(detectPreviewKind('Note', '[1, 2, 3]')).toBe('json');
+    expect(detectPreviewKind('Note', '# Heading\n\ntext')).toBe('markdown');
+  });
+
+  it('does not mistake Markdown for JSON', () => {
+    expect(detectPreviewKind('Note', '[docs]: https://example.com')).toBe('markdown');
+    expect(detectPreviewKind('Note', '[ ] todo item')).toBe('markdown');
+  });
+
+  it('previews everything unknown as Markdown', () => {
+    expect(detectPreviewKind('', '')).toBe('markdown');
+    expect(detectPreviewKind('notes.txt', 'plain text')).toBe('markdown');
   });
 });

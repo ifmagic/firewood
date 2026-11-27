@@ -21,6 +21,7 @@ import { formatJsonText } from '../../utils/jsonText';
 import { isMacPlatform } from '../../utils/platform';
 import {
   countCodePoints,
+  detectPreviewKind,
   getTabPathLabel,
   getUrlAtColumn,
   moveTab,
@@ -31,9 +32,9 @@ import {
 } from './helpers';
 import './notepad.css';
 
-// The rendered Markdown view is a lazy chunk: react-markdown + remark-gfm must stay
+// The rendered views are a lazy chunk: react-markdown + remark-gfm must stay
 // out of the notepad's initial load and only download on the first preview toggle.
-const MarkdownPreview = lazy(() => import('./MarkdownPreview'));
+const NotepadPreview = lazy(() => import('./NotepadPreview'));
 
 interface NoteTab {
   id: string;
@@ -140,7 +141,7 @@ export default function Notepad() {
   const [content, setContent] = useState(() =>
     activeTabId ? (localStorage.getItem(getContentKey(activeTabId)) ?? '') : '',
   );
-  // Markdown preview is per-tab (VS Code previews one file, not the tool): each tab
+  // The rendered preview is per-tab (VS Code previews one file, not the tool): each tab
   // remembers whether it was left in preview, so a JSON tab never renders as Markdown
   // just because another tab toggled it. Session-local by design — like IDEA editors,
   // a fresh app starts in source view. Cleaned up on tab delete (ids are never reused).
@@ -268,6 +269,14 @@ export default function Notepad() {
   });
 
   const previewActive = Boolean(activeTabId && previewTabIds[activeTabId]);
+  const previewKind = detectPreviewKind(activeTab?.sourceName || activeTab?.name || '', content);
+  const previewLabel = previewActive
+    ? t('notepad.viewSource')
+    : previewKind === 'html'
+      ? t('notepad.previewHtml')
+      : previewKind === 'json'
+        ? t('notepad.previewJson')
+        : t('notepad.previewMarkdown');
 
   const handleTogglePreview = useCallback(() => {
     if (!activeTabId) return;
@@ -916,15 +925,16 @@ export default function Notepad() {
               {t('notepad.saveAs')}
             </Button>
           </Space>
-          {/* Right cluster: Markdown preview toggle (VS Code-style render/source switch), then
-              the shared danger clear button (same look as json-formatter / text-diff). */}
+          {/* Right cluster: rendered preview toggle (VS Code-style render/source switch; the
+              view follows the tab's kind — Markdown, JSON or an HTML page), then the shared
+              danger clear button (same look as json-formatter / text-diff). */}
           <div className="firewood-notepad-toolbarTrailing">
             <Button
               type="text"
               className={`firewood-notepad-previewButton${previewActive ? ' isActive' : ''}`}
               icon={previewActive ? <CodeOutlined /> : <EyeOutlined />}
-              title={previewActive ? t('notepad.viewSource') : t('notepad.previewMarkdown')}
-              aria-label={previewActive ? t('notepad.viewSource') : t('notepad.previewMarkdown')}
+              title={previewLabel}
+              aria-label={previewLabel}
               aria-pressed={previewActive}
               onClick={handleTogglePreview}
               disabled={!activeTabId}
@@ -966,7 +976,7 @@ export default function Notepad() {
               The host div must stay mounted for the whole Notepad lifetime: the EditorView
               created by useCodemirror is parented to this node once, so hiding it (instead
               of unmounting) keeps the view valid when all tabs are removed — and while the
-              Markdown preview is on for this tab.
+              rendered preview is on for this tab.
             */}
             <div
               ref={hostRef}
@@ -976,7 +986,7 @@ export default function Notepad() {
           </EditorContextMenu>
           {previewActive && activeTabId && (
             <Suspense fallback={null}>
-              <MarkdownPreview content={content} fontSize={fontSize} />
+              <NotepadPreview kind={previewKind} content={content} fontSize={fontSize} />
             </Suspense>
           )}
           {!activeTabId && <EmptyState title={t('notepad.newTab')} hint={t('notepad.newTabHint')} />}

@@ -371,4 +371,52 @@ describe('Notepad Markdown preview (VS Code-style toggle)', () => {
     // The rendered document body is not mounted for empty content — only the EmptyState.
     expect(document.querySelector('.firewood-notepad-previewBody')).toBeNull();
   });
+
+  describe('dynamic preview kind', () => {
+    it('renders HTML tabs in a sandboxed frame', async () => {
+      seedTabs({
+        name: 'Page.html',
+        content: '<!doctype html><html><body><h1 id="title">Hello</h1></body></html>',
+      });
+      await mount();
+      expect(previewButton()!.getAttribute('aria-label')).toBe(i18next.t('notepad.previewHtml'));
+
+      await togglePreview();
+
+      const frame = document.querySelector<HTMLIFrameElement>('.firewood-notepad-htmlFrame');
+      expect(frame, 'sandboxed html frame').toBeTruthy();
+      expect(frame!.getAttribute('sandbox')).toBe('');
+      expect(frame!.getAttribute('srcdoc')).toBe('<!doctype html><html><body><h1 id="title">Hello</h1></body></html>');
+      expect(frame!.getAttribute('src')).toBeNull();
+      // The Markdown renderer must not take over an HTML tab.
+      expect(document.querySelector('.firewood-notepad-previewBody')).toBeNull();
+    });
+
+    it('pretty-prints JSON with highlighted tokens and line numbers', async () => {
+      seedTabs({ name: 'data.json', content: '{"name":"firewood","count":3,"ok":true,"none":null}' });
+      await mount();
+      expect(previewButton()!.getAttribute('aria-label')).toBe(i18next.t('notepad.previewJson'));
+
+      await togglePreview();
+
+      const code = document.querySelector<HTMLElement>('.firewood-notepad-jsonCode');
+      expect(code, 'json code surface').toBeTruthy();
+      expect(code!.textContent).toContain('"name": "firewood"');
+      expect(document.querySelectorAll('.firewood-notepad-jsonLine').length).toBe(6);
+      expect(document.querySelector<HTMLElement>('.firewood-notepad-jsonKey')?.textContent).toBe('"name"');
+      expect(document.querySelector<HTMLElement>('.firewood-notepad-jsonNumber')?.textContent).toBe('3');
+      expect(document.querySelector<HTMLElement>('.firewood-notepad-jsonLiteral')?.textContent).toBe('true');
+      expect(document.querySelector('.firewood-notepad-previewBody')).toBeNull();
+    });
+
+    it('sniffs extensionless tabs instead of forcing Markdown', async () => {
+      seedTabs({ name: 'Snippet', content: '{\n  "a": 1\n}' });
+      await mount();
+
+      await togglePreview();
+
+      expect(document.querySelector('.firewood-notepad-jsonCode')).toBeTruthy();
+      expect(document.querySelector('.firewood-notepad-previewBody')).toBeNull();
+    });
+  });
 });

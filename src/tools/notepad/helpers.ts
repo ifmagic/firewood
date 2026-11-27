@@ -143,6 +143,50 @@ export function moveTab<T extends TabLike>(
   return next;
 }
 
+export type PreviewKind = 'markdown' | 'json' | 'html';
+
+const HTML_EXTENSIONS = new Set(['html', 'htm', 'xhtml']);
+const JSON_EXTENSIONS = new Set(['json', 'jsonc']);
+const MARKDOWN_EXTENSIONS = new Set(['md', 'markdown', 'mdown', 'mkd']);
+
+function extensionOf(fileName: string) {
+  const dot = fileName.lastIndexOf('.');
+  return dot < 0 ? '' : fileName.slice(dot + 1).toLowerCase();
+}
+
+// Documents that open with one of these tags are HTML even when the tab has no
+// file extension — an untitled snippet pasted from a browser still previews as a page.
+const HTML_SNIFF =
+  /^<(!doctype\s+html|html[\s>]|head[\s>]|body[\s>]|div[\s>]|section[\s>]|article[\s>]|main[\s>]|header[\s>]|footer[\s>]|nav[\s>]|aside[\s>]|p[\s>]|h[1-6][\s>]|ul[\s>]|ol[\s>]|li[\s>]|table[\s>]|form[\s>]|img[\s>]|picture[\s>]|svg[\s>]|style[\s>])/i;
+
+/**
+ * Which rendered view the preview toggle should show for a tab. The file
+ * extension is authoritative (a `.md` README full of raw HTML still previews as
+ * Markdown); extensionless tabs fall back to sniffing the content. Anything that
+ * is not confidently HTML/JSON previews as Markdown, matching the toggle's
+ * original behavior for plain notes.
+ */
+export function detectPreviewKind(fileName: string, text: string): PreviewKind {
+  const extension = extensionOf(fileName);
+  if (HTML_EXTENSIONS.has(extension)) return 'html';
+  if (JSON_EXTENSIONS.has(extension)) return 'json';
+  if (MARKDOWN_EXTENSIONS.has(extension)) return 'markdown';
+
+  const trimmed = text.trimStart();
+  if (HTML_SNIFF.test(trimmed)) return 'html';
+
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      JSON.parse(text);
+      return 'json';
+    } catch {
+      // Not valid JSON (a Markdown link reference/task list, JSONC, ...): keep it Markdown.
+    }
+  }
+
+  return 'markdown';
+}
+
 export function countCodePoints(text: string) {
   let count = 0;
   for (let i = 0; i < text.length;) {
