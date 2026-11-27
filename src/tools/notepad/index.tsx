@@ -19,7 +19,16 @@ import { usePersistentState } from '../../hooks/usePersistentState';
 import { detectLanguage } from '../../utils/detectLanguage';
 import { formatJsonText } from '../../utils/jsonText';
 import { isMacPlatform } from '../../utils/platform';
-import { countCodePoints, getUrlAtColumn, moveTab, normalizeUrl, pinTab, unpinTab } from './helpers';
+import {
+  countCodePoints,
+  getTabPathLabel,
+  getUrlAtColumn,
+  moveTab,
+  normalizeUrl,
+  pinTab,
+  pruneOrphanedKeys,
+  unpinTab,
+} from './helpers';
 import './notepad.css';
 
 // The rendered Markdown view is a lazy chunk: react-markdown + remark-gfm must stay
@@ -34,6 +43,12 @@ interface NoteTab {
   sourceName?: string;
 }
 
+interface PendingFileOpen {
+  path: string;
+  name: string;
+  text: string;
+}
+
 interface EditorStats {
   chars: number;
   lines: number;
@@ -42,6 +57,7 @@ interface EditorStats {
 
 const STORAGE_TABS_KEY = 'tool:notepad:tabs';
 const STORAGE_ACTIVE_KEY = 'tool:notepad:active';
+const CONTENT_KEY_PREFIX = 'tool:notepad:content:';
 const MAX_TABS = 20;
 const PERSIST_DEBOUNCE_MS = 250;
 const LOCAL_TEXT_EXTENSIONS = [
@@ -63,7 +79,7 @@ const LOCAL_TEXT_EXTENSIONS = [
 ];
 
 function getContentKey(tabId: string) {
-  return `tool:notepad:content:${tabId}`;
+  return `${CONTENT_KEY_PREFIX}${tabId}`;
 }
 
 // The find-panel session key of a tab (see useCodemirror's searchSessionKey).
@@ -129,8 +145,14 @@ export default function Notepad() {
   // just because another tab toggled it. Session-local by design — like IDEA editors,
   // a fresh app starts in source view. Cleaned up on tab delete (ids are never reused).
   const [previewTabIds, setPreviewTabIds] = useState<Record<string, boolean>>({});
+  // A file picked from disk, waiting for the "current tab or new tab" answer.
+  // Reading happens before the prompt so a failed read never opens a dialog.
+  const [pendingFileOpen, setPendingFileOpen] = useState<PendingFileOpen | null>(null);
 
   const activeTabIdRef = useRef(activeTabId);
+  // Guards the async picker: Cmd/Ctrl+O must not stack native dialogs, and a
+  // pending choice modal must not be replaced by a second picker.
+  const openingFileRef = useRef(false);
   const persistTimerRef = useRef<number | null>(null);
   const persistPayloadRef = useRef<{ id: string; value: string }>({
     id: '',
@@ -322,6 +344,19 @@ export default function Notepad() {
     }
   }, [tabs, activeTabId, setActiveTabId]);
 
+  // localStorage never forgets a tab's draft on its own. Deleting a tab removes
+  // its content key synchronously, but an interrupted write (or a legacy build)
+  // can still leave `tool:notepad:content:<id>` blobs referenced by nothing.
+  // Sweep them whenever the tab list settles so deleted tabs cannot live on as
+  // orphan drafts holding real note content.
+  useEffect(() => {
+    pruneOrphanedKeys(
+      localStorage,
+      CONTENT_KEY_PREFIX,
+      tabs.map((tab) => tab.id),
+    );
+  }, [tabs]);
+
   // Load content into the editor whenever the active tab changes. The reload happens during
   // render (React's "adjust state when a value changes" pattern) so no frame ever shows the
   // outgoing tab's content under the new tab; the effect below handles the side effects.
@@ -367,51 +402,8 @@ export default function Notepad() {
     [cancelScheduledStatsUpdate, flushPersist],
   );
 
-  const handleOpenLocalFile = useCallback(async () => {
-    const selected = await open({
-      multiple: false,
-      directory: false,
-      filters: [{ name: t('notepad.textFiles'), extensions: LOCAL_TEXT_EXTENSIONS }],
-    });
-
-    if (!selected || Array.isArray(selected)) {
-      return;
-    }
-
-    try {
-      const fileText = await readTextFile(selected);
-      const fileName = getFileNameFromPath(selected);
-      const existingTab = tabs.find((tab) => tab.sourcePath === selected);
-      const successMessage = existingTab
-        ? t('notepad.fileReloaded', { name: fileName })
-        : t('notepad.fileOpened', { name: fileName });
-
-      if (existingTab) {
-        setTabs((currentTabs) =>
-          currentTabs.map((tab) => {
-            if (tab.id !== existingTab.id) {
-              return tab;
-            }
-
-            return {
-              id: tab.id,
-              name: fileName,
-              sourcePath: selected,
-              sourceName: fileName,
-            };
-          }),
-        );
-        localStorage.setItem(getContentKey(existingTab.id), fileText);
-        // Supersede any pending debounced write so stale text cannot overwrite the reload.
-        schedulePersist(existingTab.id, fileText);
-        setContent(fileText);
-        setActiveLanguage(detectLanguage(fileText));
-        setActiveTabId(existingTab.id);
-        scheduleStatsUpdate();
-        message.success(successMessage);
-        return;
-      }
-
+  const openFileInNewTab = useCallback(
+    (file: PendingFileOpen) => {
       if (tabs.length >= MAX_TABS) {
         message.warning(t('notepad.maxTabs', { count: MAX_TABS }));
         return;
@@ -420,23 +412,124 @@ export default function Notepad() {
       const id = createTabId();
       const nextTab: NoteTab = {
         id,
-        name: fileName,
-        sourcePath: selected,
-        sourceName: fileName,
+        name: file.name,
+        sourcePath: file.path,
+        sourceName: file.name,
       };
 
+      localStorage.setItem(getContentKey(id), file.text);
       setTabs((currentTabs) => [...currentTabs, nextTab]);
-      localStorage.setItem(getContentKey(id), fileText);
       setActiveTabId(id);
-      message.success(successMessage);
-    } catch (error) {
-      message.error(
-        t('notepad.openFailed', {
-          error: error instanceof Error ? error.message : String(error),
-        }),
-      );
+      message.success(t('notepad.fileOpened', { name: file.name }));
+    },
+    [setActiveTabId, setTabs, t, tabs],
+  );
+
+  const openFileInCurrentTab = useCallback(
+    (file: PendingFileOpen) => {
+      const currentId = activeTabIdRef.current;
+      const targetTab = currentId ? tabs.find((tab) => tab.id === currentId) : undefined;
+
+      // No active tab (every tab was deleted): there is no slot to replace, so
+      // the request degrades into a plain new tab.
+      if (!currentId || !targetTab) {
+        openFileInNewTab(file);
+        return;
+      }
+
+      // The replaced tab is treated as deleted: flush its pending write, drop its
+      // stored content, find-panel session and preview flag, and mount the new
+      // file under a fresh tab id so no per-file state can leak across files.
+      flushPersist();
+      const id = createTabId();
+      const nextTab: NoteTab = {
+        id,
+        name: file.name,
+        sourcePath: file.path,
+        sourceName: file.name,
+        pinned: targetTab.pinned,
+      };
+
+      localStorage.setItem(getContentKey(id), file.text);
+      localStorage.removeItem(getContentKey(currentId));
+      clearFileSearchSession(getSearchSessionKey(currentId));
+      setPreviewTabIds((current) => {
+        if (!(currentId in current)) return current;
+        const next = { ...current };
+        delete next[currentId];
+        return next;
+      });
+      setTabs((currentTabs) => currentTabs.map((tab) => (tab.id === currentId ? nextTab : tab)));
+      setActiveTabId(id);
+      message.success(t('notepad.fileOpened', { name: file.name }));
+    },
+    [flushPersist, openFileInNewTab, setActiveTabId, setPreviewTabIds, setTabs, t, tabs],
+  );
+
+  const handleOpenLocalFile = useCallback(async () => {
+    if (openingFileRef.current || pendingFileOpen) {
+      return;
     }
-  }, [schedulePersist, scheduleStatsUpdate, setActiveTabId, setTabs, t, tabs]);
+
+    openingFileRef.current = true;
+
+    try {
+      const selected = await open({
+        multiple: false,
+        directory: false,
+        filters: [{ name: t('notepad.textFiles'), extensions: LOCAL_TEXT_EXTENSIONS }],
+      });
+
+      if (!selected || Array.isArray(selected)) {
+        return;
+      }
+
+      try {
+        const fileText = await readTextFile(selected);
+        const fileName = getFileNameFromPath(selected);
+        const existingTab = tabs.find((tab) => tab.sourcePath === selected);
+
+        // A file is never opened twice: an already-open file just activates its
+        // tab and reloads it from disk (this is also what keeps duplicate rows
+        // with the same sourcePath out of the tab strip).
+        if (existingTab) {
+          setTabs((currentTabs) =>
+            currentTabs.map((tab) => {
+              if (tab.id !== existingTab.id) {
+                return tab;
+              }
+
+              return {
+                id: tab.id,
+                name: fileName,
+                sourcePath: selected,
+                sourceName: fileName,
+              };
+            }),
+          );
+          localStorage.setItem(getContentKey(existingTab.id), fileText);
+          // Supersede any pending debounced write so stale text cannot overwrite the reload.
+          schedulePersist(existingTab.id, fileText);
+          setContent(fileText);
+          setActiveLanguage(detectLanguage(fileText));
+          setActiveTabId(existingTab.id);
+          scheduleStatsUpdate();
+          message.success(t('notepad.fileReloaded', { name: fileName }));
+          return;
+        }
+
+        setPendingFileOpen({ path: selected, name: fileName, text: fileText });
+      } catch (error) {
+        message.error(
+          t('notepad.openFailed', {
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
+      }
+    } finally {
+      openingFileRef.current = false;
+    }
+  }, [pendingFileOpen, schedulePersist, scheduleStatsUpdate, setActiveTabId, setTabs, t, tabs]);
 
   const handleSaveAs = useCallback(async () => {
     if (!activeTabId) {
@@ -584,6 +677,10 @@ export default function Notepad() {
         ]
           .filter(Boolean)
           .join(' ');
+        // File tabs show the shortest path suffix that is unique in the strip;
+        // the full path stays reachable on hover (native title, no popup that
+        // could overflow near the top edge of the WKWebView).
+        const displayName = getTabPathLabel(tab, tabs);
 
         return {
           key: tab.id,
@@ -606,6 +703,7 @@ export default function Notepad() {
             >
               <span
                 className={labelClassName}
+                title={tab.sourcePath}
                 draggable
                 onDragStart={(event) => handleTabDragStart(tab, event)}
                 onDragOver={(event) => handleTabDragOver(tab, event)}
@@ -614,7 +712,7 @@ export default function Notepad() {
                 onDragEnd={handleTabDragEnd}
                 onDoubleClick={() => openRenameDialog(tab)}
               >
-                {tab.name}
+                <span className="firewood-notepad-tabLabelText">{displayName}</span>
               </span>
             </Dropdown>
           ),
@@ -888,6 +986,52 @@ export default function Notepad() {
           right={<FontSizeControl fontSize={fontSize} onIncrease={increase} onDecrease={decrease} />}
         />
       </div>
+
+      <Modal
+        title={t('notepad.openFileTitle')}
+        open={pendingFileOpen !== null}
+        onCancel={() => setPendingFileOpen(null)}
+        destroyOnHidden
+        footer={
+          <Space>
+            <Button
+              disabled={!activeTab}
+              onClick={() => {
+                const file = pendingFileOpen;
+                setPendingFileOpen(null);
+                if (file) {
+                  openFileInCurrentTab(file);
+                }
+              }}
+            >
+              {t('notepad.openInCurrentTab')}
+            </Button>
+            <Button
+              type="primary"
+              disabled={tabs.length >= MAX_TABS}
+              title={tabs.length >= MAX_TABS ? t('notepad.maxTabs', { count: MAX_TABS }) : undefined}
+              onClick={() => {
+                const file = pendingFileOpen;
+                setPendingFileOpen(null);
+                if (file) {
+                  openFileInNewTab(file);
+                }
+              }}
+            >
+              {t('notepad.openInNewTab')}
+            </Button>
+          </Space>
+        }
+      >
+        <div className="firewood-notepad-openChoice">
+          <p>{pendingFileOpen ? t('notepad.openFileChoice', { name: pendingFileOpen.name }) : null}</p>
+          {activeTab && (
+            <p className="firewood-notepad-openChoiceHint">
+              {t('notepad.replaceCurrentTabHint', { name: activeTab.name })}
+            </p>
+          )}
+        </div>
+      </Modal>
 
       <Modal
         title={modalTitle}

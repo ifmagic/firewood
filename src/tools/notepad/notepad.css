@@ -156,6 +156,15 @@
 	user-select: none;
 }
 
+/* Long minimal-unique suffixes (deeply nested duplicate names) are clipped with
+   an ellipsis; the full path remains in the native title tooltip. */
+.firewood-notepad-tabLabelText {
+	max-width: 220px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
 .firewood-notepad-tabLabel.isPinned {
 	font-weight: 600;
 }
@@ -495,6 +504,18 @@
 
 	.firewood-notepad-tabs.ant-tabs {
 		padding: 0 8px;
+	}
+
+	.firewood-notepad-openChoice {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		color: var(--fw-text-body);
+	}
+
+	.firewood-notepad-openChoiceHint {
+		color: var(--fw-text-tertiary);
+		font-size: 12px;
 	}
 
 	.firewood-notepad-statusMeta {

@@ -1,5 +1,74 @@
 import { describe, expect, it } from 'vitest';
-import { countCodePoints, getUrlAtColumn, moveTab, normalizeUrl, pinTab, unpinTab } from './helpers';
+import {
+  countCodePoints,
+  getTabPathLabel,
+  getUrlAtColumn,
+  moveTab,
+  normalizeUrl,
+  pinTab,
+  pruneOrphanedKeys,
+  unpinTab,
+} from './helpers';
+
+describe('getTabPathLabel', () => {
+  it('shows parent directory plus file name', () => {
+    const tabs = [
+      { id: 'a', name: 'notes.md', sourcePath: '/work/notes.md', sourceName: 'notes.md' },
+      { id: 'b', name: 'draft.md', sourcePath: '/work/draft.md', sourceName: 'draft.md' },
+    ];
+    expect(getTabPathLabel(tabs[0], tabs)).toBe('…/work/notes.md');
+    expect(getTabPathLabel(tabs[1], tabs)).toBe('…/work/draft.md');
+  });
+
+  it('adds the shortest distinguishing parent path for duplicate file names', () => {
+    const tabs = [
+      { id: 'a', name: 'notes.md', sourcePath: '/work/src/notes.md', sourceName: 'notes.md' },
+      { id: 'b', name: 'notes.md', sourcePath: '/work/lib/notes.md', sourceName: 'notes.md' },
+    ];
+    expect(getTabPathLabel(tabs[0], tabs)).toBe('…/src/notes.md');
+    expect(getTabPathLabel(tabs[1], tabs)).toBe('…/lib/notes.md');
+  });
+
+  it('keeps extending the suffix while it is still ambiguous', () => {
+    const tabs = [
+      { id: 'a', name: 'notes.md', sourcePath: '/one/src/notes.md', sourceName: 'notes.md' },
+      { id: 'b', name: 'notes.md', sourcePath: '/two/src/notes.md', sourceName: 'notes.md' },
+    ];
+    expect(getTabPathLabel(tabs[0], tabs)).toBe('…/one/src/notes.md');
+    expect(getTabPathLabel(tabs[1], tabs)).toBe('…/two/src/notes.md');
+  });
+
+  it('handles Windows separators', () => {
+    const tabs = [
+      { id: 'a', name: 'notes.md', sourcePath: 'C:\\work\\src\\notes.md', sourceName: 'notes.md' },
+      { id: 'b', name: 'notes.md', sourcePath: 'D:\\work\\lib\\notes.md', sourceName: 'notes.md' },
+    ];
+    expect(getTabPathLabel(tabs[0], tabs)).toBe('…/src/notes.md');
+    expect(getTabPathLabel(tabs[1], tabs)).toBe('…/lib/notes.md');
+  });
+
+  it('keeps a custom renamed tab name', () => {
+    const tabs = [
+      { id: 'a', name: 'Meeting notes', sourcePath: '/work/src/notes.md', sourceName: 'notes.md' },
+      { id: 'b', name: 'notes.md', sourcePath: '/work/lib/notes.md', sourceName: 'notes.md' },
+    ];
+    expect(getTabPathLabel(tabs[0], tabs)).toBe('Meeting notes');
+    expect(getTabPathLabel(tabs[1], tabs)).toBe('…/lib/notes.md');
+  });
+
+  it('falls back to the plain name for tabs without a source file', () => {
+    const tabs = [
+      { id: 'a', name: 'Untitled' },
+      { id: 'b', name: 'draft', sourcePath: '/work/draft.md' },
+    ];
+    expect(getTabPathLabel(tabs[0], tabs)).toBe('Untitled');
+  });
+
+  it('keeps a bare file name when the path has no directory segment', () => {
+    const tabs = [{ id: 'a', name: 'notes.md', sourcePath: 'notes.md', sourceName: 'notes.md' }];
+    expect(getTabPathLabel(tabs[0], tabs)).toBe('notes.md');
+  });
+});
 
 describe('countCodePoints', () => {
   it('counts BMP chars as 1', () => {
@@ -114,5 +183,42 @@ describe('normalizeUrl', () => {
 
   it('keeps http urls and strips trailing punctuation', () => {
     expect(normalizeUrl('https://example.com/a).,;')).toBe('https://example.com/a');
+  });
+});
+
+describe('pruneOrphanedKeys', () => {
+  const PREFIX = 'tool:notepad:content:';
+
+  it('removes only prefixed keys whose id is not referenced', () => {
+    localStorage.clear();
+    localStorage.setItem(`${PREFIX}a`, 'a');
+    localStorage.setItem(`${PREFIX}b`, 'b');
+    localStorage.setItem(`${PREFIX}orphan`, 'orphan draft');
+    localStorage.setItem('tool:notepad:tabs', 'keep');
+
+    expect(pruneOrphanedKeys(localStorage, PREFIX, ['a', 'b'])).toEqual([`${PREFIX}orphan`]);
+    expect(localStorage.getItem(`${PREFIX}a`)).toBe('a');
+    expect(localStorage.getItem(`${PREFIX}b`)).toBe('b');
+    expect(localStorage.getItem(`${PREFIX}orphan`)).toBeNull();
+    expect(localStorage.getItem('tool:notepad:tabs')).toBe('keep');
+  });
+
+  it('keeps every referenced key and ignores other prefixes', () => {
+    localStorage.clear();
+    localStorage.setItem(`${PREFIX}a`, 'a');
+    localStorage.setItem('tool:notepad:search:a', 'not content');
+
+    expect(pruneOrphanedKeys(localStorage, PREFIX, ['a'])).toEqual([]);
+    expect(localStorage.getItem(`${PREFIX}a`)).toBe('a');
+    expect(localStorage.getItem('tool:notepad:search:a')).toBe('not content');
+  });
+
+  it('removes every prefixed key when no tab is left', () => {
+    localStorage.clear();
+    localStorage.setItem(`${PREFIX}a`, 'a');
+    localStorage.setItem(`${PREFIX}b`, 'b');
+
+    expect(pruneOrphanedKeys(localStorage, PREFIX, [])).toEqual([`${PREFIX}a`, `${PREFIX}b`]);
+    expect(localStorage.length).toBe(0);
   });
 });
