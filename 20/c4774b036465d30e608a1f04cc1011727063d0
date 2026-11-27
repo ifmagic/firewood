@@ -1,0 +1,44 @@
+src/tools/notepad/NotepadPreview.tsx
+  s_ea6f70edc5f64f::t_1c21fba9963482 1-24,28-32,38,44-123
+  s_ea6f70edc5f64f::t_91906c721f2969 25-27,33-37,39-43
+src/tools/notepad/index.tsx
+  s_ea6f70edc5f64f::t_92549fa3224e33 928-930
+  s_ea6f70edc5f64f::t_54370113b57cd6 936-937
+  s_ea6f70edc5f64f::t_6b6f0b31415761 989
+  s_ea6f70edc5f64f::t_c27536940d27ea 24,35,37
+  s_ea6f70edc5f64f::t_debf19b30741d8 144
+  s_ea6f70edc5f64f::t_131e312af95742 979
+  s_ea6f70edc5f64f::t_ca967bc833bc62 272-279
+src/i18n/locales/en.ts
+  s_ea6f70edc5f64f::t_315f48adc84ff3 320-322,325
+src/tools/notepad/notepad.css
+  s_ea6f70edc5f64f::t_9ec93789b0b4ba 480-546
+src/tools/notepad/helpers.ts
+  s_ea6f70edc5f64f::t_c27f4ad7ed9c34 146-189
+src/tools/notepad/notepad.test.ts
+  s_ea6f70edc5f64f::t_82f4f966f4a0c6 226-252
+  s_ea6f70edc5f64f::t_9a3b8dbaba2403 4
+src/i18n/locales/zh-CN.ts
+  s_ea6f70edc5f64f::t_315f48adc84ff3 320-322,325
+AGENTS.md
+  s_ea6f70edc5f64f::t_93661730494043 35
+src/tools/notepad/markdown-preview.test.tsx
+  s_ea6f70edc5f64f::t_c1adf629f52217 374-404,406-421
+  s_ea6f70edc5f64f::t_72a6c3e8a5491d 405
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "20c4774b036465d30e608a1f04cc1011727063d0",
+  "prompts": {},
+  "sessions": {
+    "s_ea6f70edc5f64f": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_de32b5652ffeojCJSC7qH2Gy9S",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    }
+  }
+}
