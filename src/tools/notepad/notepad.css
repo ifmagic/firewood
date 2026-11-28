@@ -156,8 +156,17 @@
 	user-select: none;
 }
 
-/* Long minimal-unique suffixes (deeply nested duplicate names) are clipped with
-   an ellipsis; the full path remains in the native title tooltip. */
+/* File-backed tabs carry a leading glyph (the only tab-label difference from a
+   scratch note); the name itself stays plain like a VS Code tab. */
+.firewood-notepad-tabFileIcon {
+	flex: none;
+	font-size: 12px;
+	color: inherit;
+	opacity: 0.7;
+}
+
+/* Long names are clipped with an ellipsis; the full path remains in the native
+   title tooltip. */
 .firewood-notepad-tabLabelText {
 	max-width: 220px;
 	overflow: hidden;

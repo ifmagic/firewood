@@ -6,11 +6,15 @@ import { clearAllFileSearchSessions } from '../../hooks/cmSearchPanel';
 import Notepad from './index';
 import { open } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
+import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import '../../i18n';
 
 vi.mock('@tauri-apps/plugin-dialog', () => ({ open: vi.fn(), save: vi.fn() }));
 vi.mock('@tauri-apps/plugin-fs', () => ({ readTextFile: vi.fn(), writeTextFile: vi.fn() }));
-vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn() }));
+vi.mock('@tauri-apps/plugin-opener', () => ({
+  openUrl: vi.fn(),
+  revealItemInDir: vi.fn(() => Promise.resolve()),
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -79,6 +83,17 @@ async function openPickedFile() {
   expect(document.querySelector('.ant-modal')?.textContent).toContain('opened.md');
 }
 
+function seedFileTab() {
+  localStorage.setItem(
+    TABS_KEY,
+    JSON.stringify([
+      { id: 'default', name: 'Untitled' },
+      { id: 'file', name: 'notes.md', sourcePath: '/Users/me/docs/notes.md', sourceName: 'notes.md' },
+    ]),
+  );
+  localStorage.setItem('tool:notepad:content:file', '# notes');
+}
+
 describe('Notepad open-file placement prompt', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -138,5 +153,48 @@ describe('Notepad open-file placement prompt', () => {
     expect(JSON.parse(localStorage.getItem(ACTIVE_KEY) ?? '""')).toBe(tabs[0].id);
     expect(getToolView()?.state.doc.toString()).toBe('# opened');
     expect(writeTextFile).not.toHaveBeenCalled();
+  });
+
+  it('labels a file tab with its plain file name plus a local-file marker', async () => {
+    seedFileTab();
+    await mount();
+
+    const labels = Array.from(document.querySelectorAll<HTMLElement>('.firewood-notepad-tabLabel'));
+    const fileLabel = labels.find((el) => el.textContent?.includes('notes.md'))!;
+    const scratchLabel = labels.find((el) => el.textContent?.includes('Untitled'))!;
+
+    // The label is the file name only (no path prefix), the full path is the tooltip.
+    expect(fileLabel.textContent?.trim()).toBe('notes.md');
+    expect(fileLabel.getAttribute('title')).toBe('/Users/me/docs/notes.md');
+    expect(fileLabel.querySelector('.firewood-notepad-tabFileIcon')).toBeTruthy();
+    // Scratch notes are not file-backed and carry no marker.
+    expect(scratchLabel.querySelector('.firewood-notepad-tabFileIcon')).toBeNull();
+    expect(scratchLabel.getAttribute('title')).toBeNull();
+  });
+
+  it('reveals a local file in the system file manager from the tab context menu', async () => {
+    seedFileTab();
+    await mount();
+
+    const fileLabel = Array.from(document.querySelectorAll<HTMLElement>('.firewood-notepad-tabLabel')).find((el) =>
+      el.textContent?.includes('notes.md'),
+    )!;
+    act(() => {
+      fileLabel.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    });
+    await flush(80);
+
+    const revealItem = Array.from(document.querySelectorAll<HTMLElement>('.ant-dropdown-menu-item')).find((el) =>
+      /Reveal in Finder|Reveal in File Explorer|Open Containing Folder|在 Finder 中显示|在文件资源管理器中显示|打开所在文件夹/.test(
+        el.textContent ?? '',
+      ),
+    );
+    expect(revealItem, 'reveal-in-folder menu item').toBeTruthy();
+
+    act(() => {
+      revealItem!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    await flush(20);
+    expect(revealItemInDir).toHaveBeenCalledWith('/Users/me/docs/notes.md');
   });
 });

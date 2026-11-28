@@ -1,10 +1,17 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CodeOutlined, DeleteOutlined, EyeOutlined, FolderOpenOutlined, SaveOutlined } from '@ant-design/icons';
+import {
+  CodeOutlined,
+  DeleteOutlined,
+  EyeOutlined,
+  FileTextOutlined,
+  FolderOpenOutlined,
+  SaveOutlined,
+} from '@ant-design/icons';
 import { Button, Dropdown, Form, Input, Modal, Space, Tabs, message } from 'antd';
 import type { InputRef, MenuProps } from 'antd';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
-import { openUrl as openExternal } from '@tauri-apps/plugin-opener';
+import { openUrl as openExternal, revealItemInDir } from '@tauri-apps/plugin-opener';
 import { EditorView, ViewUpdate } from '@codemirror/view';
 import { useTranslation } from 'react-i18next';
 import EditorContextMenu from '../../components/EditorContextMenu';
@@ -18,11 +25,10 @@ import { useEditorFontSize } from '../../hooks/useEditorFontSize';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { detectLanguage } from '../../utils/detectLanguage';
 import { formatJsonText } from '../../utils/jsonText';
-import { isMacPlatform } from '../../utils/platform';
+import { isMacPlatform, isWindowsPlatform } from '../../utils/platform';
 import {
   countCodePoints,
   detectPreviewKind,
-  getTabPathLabel,
   getUrlAtColumn,
   moveTab,
   normalizeUrl,
@@ -30,6 +36,14 @@ import {
   pruneOrphanedKeys,
   unpinTab,
 } from './helpers';
+import {
+  VIEW_STATE_KEY_PREFIX,
+  applyEditorViewState,
+  clearSavedViewState,
+  flushViewStates,
+  getSavedViewState,
+  saveViewState,
+} from './viewState';
 import './notepad.css';
 
 // The rendered views are a lazy chunk: react-markdown + remark-gfm must stay
@@ -132,6 +146,11 @@ export default function Notepad() {
   const nameInputRef = useRef<InputRef>(null);
   const { fontSize, increase, decrease } = useEditorFontSize();
   const isMac = isMacPlatform();
+  const revealLabel = isMac
+    ? t('notepad.revealInFinder')
+    : isWindowsPlatform()
+      ? t('notepad.revealInExplorer')
+      : t('notepad.openContainingFolder');
   const [stats, setStats] = useState<EditorStats>({
     chars: 0,
     lines: 1,
@@ -163,6 +182,12 @@ export default function Notepad() {
   // Indirection so callbacks passed into useCodemirror can reach the stats scheduler,
   // which itself needs the viewRef returned by the hook.
   const scheduleStatsRef = useRef<() => void>(() => {});
+  // Same indirection for the per-tab reading-state write-through (cursor +
+  // scroll), captured on every selection/scroll change so the outgoing tab's
+  // state is already stored when the shared EditorView swaps its document.
+  const captureViewStateRef = useRef<() => void>(() => {});
+  // Guards the read-only restore transactions against re-capturing themselves.
+  const applyingViewStateRef = useRef(false);
   const draggingTabRef = useRef<NoteTab | null>(null);
   const [draggingTabId, setDraggingTabId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; placement: 'before' | 'after' } | null>(null);
@@ -205,11 +230,26 @@ export default function Notepad() {
     }
 
     scheduleStatsRef.current();
+    captureViewStateRef.current();
   }, []);
 
-  const handleEditorReady = useCallback(() => {
-    scheduleStatsRef.current();
+  const handleEditorScroll = useCallback(() => {
+    captureViewStateRef.current();
   }, []);
+
+  const handleEditorReady = useCallback(
+    (view: EditorView) => {
+      scheduleStatsRef.current();
+      applyingViewStateRef.current = true;
+      try {
+        applyEditorViewState(view, getSavedViewState(activeTabIdRef.current));
+      } finally {
+        applyingViewStateRef.current = false;
+      }
+      view.scrollDOM.addEventListener('scroll', handleEditorScroll);
+    },
+    [handleEditorScroll],
+  );
 
   const onContentChange = useCallback(
     (value: string) => {
@@ -267,6 +307,20 @@ export default function Notepad() {
     onReady: handleEditorReady,
     searchSessionKey,
   });
+
+  const captureViewState = useCallback(() => {
+    if (applyingViewStateRef.current) return;
+    const view = viewRef.current;
+    const id = activeTabIdRef.current;
+    if (!view || !id) return;
+
+    const { anchor, head } = view.state.selection.main;
+    saveViewState(id, { anchor, head, scrollTop: view.scrollDOM.scrollTop });
+  }, [viewRef]);
+
+  useEffect(() => {
+    captureViewStateRef.current = captureViewState;
+  }, [captureViewState]);
 
   const previewActive = Boolean(activeTabId && previewTabIds[activeTabId]);
   const previewKind = detectPreviewKind(activeTab?.sourceName || activeTab?.name || '', content);
@@ -356,14 +410,12 @@ export default function Notepad() {
   // localStorage never forgets a tab's draft on its own. Deleting a tab removes
   // its content key synchronously, but an interrupted write (or a legacy build)
   // can still leave `tool:notepad:content:<id>` blobs referenced by nothing.
-  // Sweep them whenever the tab list settles so deleted tabs cannot live on as
-  // orphan drafts holding real note content.
+  // Sweep them (and the per-tab reading state) whenever the tab list settles so
+  // deleted tabs cannot live on as orphan drafts holding real note content.
   useEffect(() => {
-    pruneOrphanedKeys(
-      localStorage,
-      CONTENT_KEY_PREFIX,
-      tabs.map((tab) => tab.id),
-    );
+    const tabIds = tabs.map((tab) => tab.id);
+    pruneOrphanedKeys(localStorage, CONTENT_KEY_PREFIX, tabIds);
+    pruneOrphanedKeys(localStorage, VIEW_STATE_KEY_PREFIX, tabIds);
   }, [tabs]);
 
   // Load content into the editor whenever the active tab changes. The reload happens during
@@ -402,10 +454,26 @@ export default function Notepad() {
     applyFileSearch(viewRef.current, activeTabId ? getSavedFileSearch(getSearchSessionKey(activeTabId)) : undefined);
   }, [activeTabId, flushPersist, scheduleStatsUpdate, viewRef]);
 
+  // Restore the incoming tab's reading position (cursor + scroll). Runs after the
+  // find panel is restored and is deferred while a preview covers the editor — a
+  // hidden EditorView has no layout to scroll.
+  useEffect(() => {
+    if (previewActive) return;
+    const view = viewRef.current;
+    if (!view || !activeTabId) return;
+    applyingViewStateRef.current = true;
+    try {
+      applyEditorViewState(view, getSavedViewState(activeTabId));
+    } finally {
+      applyingViewStateRef.current = false;
+    }
+  }, [activeTabId, previewActive, viewRef]);
+
   // Flush pending writes and cancel the stats rAF on unmount.
   useEffect(
     () => () => {
       flushPersist();
+      flushViewStates();
       cancelScheduledStatsUpdate();
     },
     [cancelScheduledStatsUpdate, flushPersist],
@@ -462,6 +530,7 @@ export default function Notepad() {
       localStorage.setItem(getContentKey(id), file.text);
       localStorage.removeItem(getContentKey(currentId));
       clearFileSearchSession(getSearchSessionKey(currentId));
+      clearSavedViewState(currentId);
       setPreviewTabIds((current) => {
         if (!(currentId in current)) return current;
         const next = { ...current };
@@ -686,10 +755,10 @@ export default function Notepad() {
         ]
           .filter(Boolean)
           .join(' ');
-        // File tabs show the shortest path suffix that is unique in the strip;
-        // the full path stays reachable on hover (native title, no popup that
-        // could overflow near the top edge of the WKWebView).
-        const displayName = getTabPathLabel(tab, tabs);
+        // File tabs show the plain file name (VS Code-style); the leading file
+        // glyph marks a tab backed by a local file, and the full path stays on
+        // hover (native title — no popup that could overflow near the top edge).
+        const displayName = tab.name;
 
         return {
           key: tab.id,
@@ -700,10 +769,17 @@ export default function Notepad() {
                 items: [
                   { key: 'pin', label: tab.pinned ? t('notepad.unpinTab') : t('notepad.pinTab') },
                   { key: 'rename', label: t('action.rename') },
+                  ...(tab.sourcePath ? [{ type: 'divider' as const }, { key: 'reveal', label: revealLabel }] : []),
                 ],
                 onClick: ({ key }) => {
                   if (key === 'pin') {
                     handleToggleTabPin(tab);
+                    return;
+                  }
+                  if (key === 'reveal' && tab.sourcePath) {
+                    void revealItemInDir(tab.sourcePath).catch((error) => {
+                      message.error(t('notepad.revealFailed', { error: String(error) }));
+                    });
                     return;
                   }
                   openRenameDialog(tab);
@@ -721,6 +797,7 @@ export default function Notepad() {
                 onDragEnd={handleTabDragEnd}
                 onDoubleClick={() => openRenameDialog(tab)}
               >
+                {tab.sourcePath && <FileTextOutlined className="firewood-notepad-tabFileIcon" aria-hidden="true" />}
                 <span className="firewood-notepad-tabLabelText">{displayName}</span>
               </span>
             </Dropdown>
@@ -738,6 +815,7 @@ export default function Notepad() {
       handleTabDrop,
       handleToggleTabPin,
       openRenameDialog,
+      revealLabel,
       t,
       tabs,
     ],
@@ -793,6 +871,7 @@ export default function Notepad() {
       localStorage.removeItem(getContentKey(targetKey));
       // The deleted tab's find-panel session dies with it (ids are never reused).
       clearFileSearchSession(getSearchSessionKey(targetKey));
+      clearSavedViewState(targetKey);
       // ...and so does its per-tab preview flag (no stale preview states to leak).
       setPreviewTabIds((current) => {
         if (!(targetKey in current)) return current;

@@ -556,3 +556,95 @@ describe('Notepad editor (JSON highlighting / folding regression tests)', () => 
     });
   });
 });
+
+describe('Notepad per-tab reading state', () => {
+  function seedTabs(first: { name: string; content: string }, second: { name: string; content: string }) {
+    localStorage.setItem(
+      'tool:notepad:tabs',
+      JSON.stringify([
+        { id: 'a', name: first.name },
+        { id: 'b', name: second.name },
+      ]),
+    );
+    localStorage.setItem('tool:notepad:active', JSON.stringify('a'));
+    localStorage.setItem('tool:notepad:content:a', first.content);
+    localStorage.setItem('tool:notepad:content:b', second.content);
+  }
+
+  async function switchTab(name: string) {
+    const tab = Array.from(document.querySelectorAll<HTMLElement>('.ant-tabs-tab')).find((el) =>
+      el.textContent?.includes(name),
+    )!;
+    expect(tab, `tab "${name}"`).toBeTruthy();
+    act(() => {
+      tab.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    await flush(50);
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    clearAllFileSearchSessions();
+  });
+
+  afterEach(() => {
+    act(() => root?.unmount());
+    container?.remove();
+    container = null;
+    root = null;
+  });
+
+  it('restores the cursor and scroll position after a tab round trip', async () => {
+    seedTabs(
+      { name: 'First.txt', content: 'line one\nline two\nline three\nline four' },
+      { name: 'Second.txt', content: 'other one\nother two' },
+    );
+    await mount();
+    const view = getToolView()!;
+    const caret = view.state.doc.line(3).from + 2;
+
+    act(() => {
+      view.dispatch({ selection: { anchor: caret, head: caret } });
+    });
+    act(() => {
+      view.scrollDOM.scrollTop = 480;
+      view.scrollDOM.dispatchEvent(new Event('scroll'));
+    });
+
+    await switchTab('Second.txt');
+    // First visit: the incoming file starts at the top, not at the outgoing caret.
+    expect(view.state.selection.main.anchor).toBe(0);
+    expect(view.scrollDOM.scrollTop).toBe(0);
+
+    await switchTab('First.txt');
+    expect(view.state.selection.main.anchor).toBe(caret);
+    expect(view.scrollDOM.scrollTop).toBe(480);
+  });
+
+  it('restores the reading position after a tool switch (editor remount)', async () => {
+    seedTabs({ name: 'Read.txt', content: 'one\ntwo\nthree\nfour\nfive' }, { name: 'Other.txt', content: 'x' });
+    await mount();
+    const view = getToolView()!;
+    const caret = view.state.doc.line(4).from;
+
+    act(() => {
+      view.dispatch({ selection: { anchor: caret, head: caret } });
+    });
+    act(() => {
+      view.scrollDOM.scrollTop = 320;
+      view.scrollDOM.dispatchEvent(new Event('scroll'));
+    });
+    await flush(300);
+
+    act(() => root?.unmount());
+    container?.remove();
+    container = null;
+    root = null;
+
+    await mount();
+    const remounted = getToolView()!;
+    expect(remounted.state.doc.toString()).toBe('one\ntwo\nthree\nfour\nfive');
+    expect(remounted.state.selection.main.anchor).toBe(caret);
+    expect(remounted.scrollDOM.scrollTop).toBe(320);
+  });
+});

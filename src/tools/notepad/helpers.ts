@@ -22,55 +22,6 @@ export interface TabLike {
   pinned?: boolean;
 }
 
-export interface FileTabLike extends TabLike {
-  name: string;
-  sourcePath?: string;
-  sourceName?: string;
-}
-
-function splitPathSegments(filePath: string) {
-  return filePath.split(/[\\/]/).filter(Boolean);
-}
-
-/**
- * Tab label for a file-backed tab. Tabs always show the parent directory and
- * file name (`…/src/file.md`) — enough path to tell files apart without every
- * tab carrying its full path. When another open tab still collides, the suffix
- * grows until it is unique. A renamed tab keeps its custom name; the full path
- * stays in its tooltip.
- */
-export function getTabPathLabel(tab: FileTabLike, tabs: FileTabLike[]): string {
-  if (!tab.sourcePath) {
-    return tab.name;
-  }
-
-  // The user renamed this tab: the custom name is the label, not the file path.
-  if (tab.name !== tab.sourceName) {
-    return tab.name;
-  }
-
-  const segments = splitPathSegments(tab.sourcePath);
-  if (segments.length === 0) {
-    return tab.name;
-  }
-
-  const peers = tabs
-    .filter((item) => item.id !== tab.id && item.sourcePath && item.name === item.sourceName)
-    .map((item) => splitPathSegments(item.sourcePath as string));
-
-  const suffixAt = (parts: string[], depth: number) => parts.slice(-depth).join('/');
-
-  // Start at `parent/file` (or the whole path when there is no parent segment),
-  // then keep growing only while duplicate names still collide.
-  let depth = Math.min(2, segments.length);
-  while (depth < segments.length && peers.some((parts) => suffixAt(parts, depth) === suffixAt(segments, depth))) {
-    depth += 1;
-  }
-
-  const label = suffixAt(segments, depth);
-  return depth > 1 ? `…/${label}` : label;
-}
-
 function isPinned(tab: TabLike) {
   return tab.pinned === true;
 }
