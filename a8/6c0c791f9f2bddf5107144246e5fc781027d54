@@ -1,0 +1,58 @@
+src/i18n/locales/zh-CN.ts
+  s_ea6f70edc5f64f::t_a8c4a4f0cdaf67 319-322
+src/tools/notepad/viewState.ts
+  s_ea6f70edc5f64f::t_23a3c90adab0ad 1-94,99-100,112
+  s_ea6f70edc5f64f::t_988fff77c33c2d 95-96
+  s_ea6f70edc5f64f::t_faa99634fef5c7 97-98,101-111
+src/tools/notepad/view-state.test.ts
+  s_ea6f70edc5f64f::t_9c48ac72a0e712 1-49
+src/tools/notepad/index.tsx
+  s_ea6f70edc5f64f::t_18529faa9253e3 874
+  s_ea6f70edc5f64f::t_59f98b1f69e07d 413-414
+  s_ea6f70edc5f64f::t_5b3d7ea151ef6f 149-153
+  s_ea6f70edc5f64f::t_873e50a4a138e0 28
+  s_ea6f70edc5f64f::t_cc0bc90829403c 457-461,463-468,470
+  s_ea6f70edc5f64f::t_dd4de9da78b1de 818
+  s_ea6f70edc5f64f::t_a89ccbbcfe8a33 185-190
+  s_ea6f70edc5f64f::t_ad433ca7865c27 311-324
+  s_ea6f70edc5f64f::t_aaffd61e608471 233,236-237,240-252
+  s_ea6f70edc5f64f::t_f7e9d74006753c 2,39-46
+  s_ea6f70edc5f64f::t_d538cb8818770b 416-418
+  s_ea6f70edc5f64f::t_83a32e9a5970b9 462,469,476
+  s_ea6f70edc5f64f::t_77e4ce7709fa1d 758-761,772,779-784,800
+  s_ea6f70edc5f64f::t_e9cf506c5315a1 3-5
+  s_ea6f70edc5f64f::t_6fa875071bed6a 253
+  s_ea6f70edc5f64f::t_0f6c0e21879a51 471
+src/tools/notepad/open-file.test.tsx
+  s_ea6f70edc5f64f::t_3743b35a59cf49 9
+  s_ea6f70edc5f64f::t_835ee10fb3271b 14-17
+  s_ea6f70edc5f64f::t_e983409809e0e2 157-199
+  s_ea6f70edc5f64f::t_971f8760d9023e 86-96
+src/i18n/locales/en.ts
+  s_ea6f70edc5f64f::t_a8c4a4f0cdaf67 319-322
+src/tools/notepad/editor-behavior.test.tsx
+  s_ea6f70edc5f64f::t_4de67cdf1e2f47 625
+  s_ea6f70edc5f64f::t_69e9b0cf5191a7 559-624,626-650
+AGENTS.md
+  s_ea6f70edc5f64f::t_c228823458316e 45-48
+  s_ea6f70edc5f64f::t_7d4042157e8825 55
+src/tools/notepad/notepad.css
+  s_ea6f70edc5f64f::t_82810706c5d337 159-163,166-169
+  s_ea6f70edc5f64f::t_12e7ebc03edfde 164-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a86c0c791f9f2bddf5107144246e5fc781027d54",
+  "prompts": {},
+  "sessions": {
+    "s_ea6f70edc5f64f": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_de32b5652ffeojCJSC7qH2Gy9S",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    }
+  }
+}
