@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.10.0
+
+### ✨ Features
+
+- Add the API Debug tool: an Insomnia-style HTTP request builder with method/URL bar, query and header editors, JSON or raw body modes, request timing, and a response panel that shows the effective request headers and copies values.
+- Add a preview toggle to Notepad tabs for JSON and HTML in addition to Markdown: pretty-printed, line-numbered JSON and HTML rendered in a sandboxed document.
+- Let Notepad pin tabs, reorder tabs by drag and drop, choose whether to open a file in the current or a new tab, and show path-aware tab labels.
+- Restore each Notepad tab's reading position (cursor, selection and scroll) across tab switches, tool switches, and app restarts.
+- Dock the find/replace panel at the top of every editor and make it file-scoped like IDEA: each tab keeps its own query, replace row and open state.
+- Reorder Terminal tabs and Image to PDF thumbnails by drag and drop, with arrow-key reordering for Image to PDF thumbnails.
+
+### 🔧 Chore / Updates
+
+- Harden UI accessibility: semantic roles and labels, keyboard-operable reordering, and consistent focus handling across tools.
+- Unify tool chrome, spacing and motion with the shared design system.
+- Resync the repository documentation with the current implementation.
+
 ## v0.9.0
 
 ### ✨ Features
