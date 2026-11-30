@@ -1,0 +1,29 @@
+src-tauri/tauri.conf.json
+  s_73f3ddcbd4d0c1::t_d39026bfada839 4
+src-tauri/Cargo.toml
+  s_73f3ddcbd4d0c1::t_d39026bfada839 3
+CHANGELOG.md
+  s_73f3ddcbd4d0c1::t_f34738f1714a85 3-19
+package.json
+  s_73f3ddcbd4d0c1::t_d39026bfada839 4
+package-lock.json
+  s_73f3ddcbd4d0c1::t_f44e679141c208 3,9
+src-tauri/Cargo.lock
+  s_73f3ddcbd4d0c1::t_17caa5a004833e 1135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "12958916947a1bb17c9c586d9c03aa7f05c5c194",
+  "prompts": {},
+  "sessions": {
+    "s_73f3ddcbd4d0c1": {
+      "agent_id": {
+        "tool": "logoscode",
+        "id": "ses_dd226effeffe13MD3RwqoguC7k",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "ifmagic <realtaobo@outlook.com>"
+    }
+  }
+}
